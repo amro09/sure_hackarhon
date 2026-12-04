@@ -16,8 +16,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 6. Live Nisab and market valuation | done | 44ab0371c |
 | 7. Hijri calendar and Hawl tracking | done | ca18435d8 |
 | 8. AI Zakat assistant | done | 1d98aa575 |
-| 9. Smart notifications | done | see git log |
-| 10. Payments and tracking | not started | |
+| 9. Smart notifications | done | 01e973ce9 |
+| 10. Payments and tracking | done | see git log |
 | 11. Reports and history | not started | |
 | 12. What-if simulator | not started | |
 | API `/api/v1/zakat` | not started | |
@@ -125,6 +125,14 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
 - The job runs daily at 08:00 (server time) for active members with preview
   features on, each in their family's time zone; one member's failure is
   reported via `Rails.error` and does not stop the rest.
+- Payments are records only. A payment linked to a yearly record must be in
+  that record's currency; otherwise any currency (default: the profile's).
+  A payment from a transaction takes the amount, currency and date the
+  member left blank from it; a transaction settles at most one payment.
+- Paying Zakat in advance is not covered by the rulebook: a new user choice
+  (`advance_payments`: keep separate, or count toward the current Hawl when
+  its yearly record is saved). The payments page shows unlinked payments made
+  since the Hawl began with that choice and the "not covered" label.
 
 ## Feature log
 
@@ -292,6 +300,21 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   preview off, failure isolation, schedule entry), settings and dashboard
   controller tests. Zakat, mailer, job and i18n suites: 190 runs, 0
   failures.
+
+### 10. Payments and tracking
+- `Zakat::PaymentsController` (index, new, create, destroy), scoped to the
+  member's profile; yearly records are looked up on that profile only.
+- `/zakat/payments`: yearly records with due, paid, remaining and a status
+  pill (paid, partly paid, unpaid) and a "record a payment for this year"
+  shortcut; unlinked payments since the Hawl began; every payment with its
+  recipient, Qur'an 9:60 category, record and linked transaction (opens in
+  the drawer); delete with confirmation. Form: yearly record, transaction
+  (Gifts & donations first, already-linked ones left out), amount, date,
+  recipient, category, note.
+- Tests: `payments_controller_test.rb` (record with remaining, from a
+  transaction, transaction used once, currency mismatch, unknown category,
+  delete, isolation from another member, advance payments shown with the
+  choice). Zakat suite: 146 runs, 0 failures.
 
 ## Blocked
 

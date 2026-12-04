@@ -61,6 +61,12 @@ en:
         options:
           gold: Gold Nisab
           silver: Silver Nisab
+      advance_payments:
+        title: Zakat you pay before your Hawl ends
+        help: Payments you record before saving the yearly record for your current Hawl, with no record chosen.
+        options:
+          separate: Keep them separate from the yearly record
+          count_toward_hawl: Count them toward the current Hawl's Zakat when you save its yearly record
       nisab_during_hawl:
         title: Must your wealth stay above Nisab for the whole Hawl?
         help: Only used to warn you on the Hawl page when your balances dipped below Nisab during the Hawl.
@@ -268,6 +274,75 @@ en:
         details: Positions and references
         no_school: no school (contemporary opinion)
         constants: Fixed values
+    beneficiary_categories:
+      poor: The poor (al-fuqara)
+      needy: The needy (al-masakin)
+      administrators: Those who administer Zakat
+      reconciliation_of_hearts: Those whose hearts are to be reconciled
+      freeing_captives: Freeing captives
+      debtors: Those in debt
+      cause_of_allah: In the cause of Allah
+      wayfarer: The stranded traveller
+    payments:
+      index:
+        title: Payments
+        subtitle: Record the Zakat you have paid. The app moves no money.
+        record_payment: Record a payment
+        records_title: Yearly records
+        record_label: Hawl ending %{hijri}
+        no_records: When your Hawl is complete, save your yearly record from the Calculation page. Its Zakat due, paid and remaining show here.
+        due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        pay_this: Record a payment for this year
+        statuses:
+          paid: Paid
+          partly_paid: Partly paid
+          unpaid: Unpaid
+        advance_title: Paid since your current Hawl began, not linked to a yearly record
+        advance_undecided: You have not chosen how payments made before your Hawl ends count.
+        advance_settings: Choose in Settings
+        payments_title: All payments
+        paid_on: Date paid
+        amount: Amount
+        beneficiary: Recipient
+        not_given: Not given
+        record: Yearly record
+        not_linked: Not linked
+        transaction: Transaction
+        no_transaction: None
+        actions: Actions
+        delete: Delete payment
+        payment_name: the payment of %{date}
+        empty_title: No payments recorded yet
+        empty_body: Record a payment when you pay Zakat, optionally from a transaction in your accounts.
+      new:
+        title: Record a payment
+      create:
+        created: Payment recorded.
+      destroy:
+        destroyed: Payment deleted.
+      form:
+        record_only: This records a payment you made. It does not send money.
+        calculation: Yearly record
+        calculation_help: The yearly record this payment settles, if any.
+        record_option: "Hawl ending %{hijri} (%{date})"
+        no_record: Not linked to a yearly record
+        transaction: From a transaction
+        transaction_help: Optional. Transactions in a Gifts & donations category are listed first. The amount and date you leave empty are taken from it.
+        transaction_option: "%{date} · %{name} · %{amount}"
+        no_transaction: No transaction
+        amount: Amount
+        amount_help: Must be in the yearly record's currency when you link one.
+        paid_on: Date paid
+        paid_on_help: Taken from the transaction when left empty.
+        beneficiary: Recipient
+        beneficiary_help: Optional. A person, a charity or a fund.
+        beneficiary_category: Recipient category
+        beneficiary_category_help: The eight categories named in Qur'an 9:60.
+        not_set: Not set
+        note: Note
+        save: Record payment
     reminders:
       due_soon:
         title: Your Zakat falls due soon
@@ -446,6 +521,7 @@ en:
         assets: Assets
         calculator: Calculation
         hawl: Hawl
+        payments: Payments
         settings: Settings
       price_source:
         live: "%{provider} · %{pair} · %{date}"

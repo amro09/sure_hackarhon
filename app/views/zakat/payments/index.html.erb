@@ -1,0 +1,93 @@
+<% content_for :title, t(".title") %>
+<% advance_choice = zakat_profile.scholar_choice(:advance_payments) %>
+
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle") %>
+
+  <div class="flex justify-end">
+    <%= render DS::Link.new(text: t(".record_payment"), href: new_zakat_payment_path, variant: "primary", icon: "plus", frame: :modal) %>
+  </div>
+
+  <%= render DS::Section.new(title: t(".records_title"), count: @calculations.size) do %>
+    <% if @calculations.any? %>
+      <div class="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
+        <% @calculations.each do |calculation| %>
+          <%= render DS::Card.new(class: "space-y-3") do %>
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium text-primary"><%= t(".record_label", hijri: calculation.hijri_label) %></p>
+                <p class="text-xs text-secondary"><%= format_date(calculation.hawl_end_on, :long) %></p>
+              </div>
+              <% status = zakat_payment_status(calculation) %>
+              <%= render DS::Pill.new(label: t(".statuses.#{status}"), tone: ZakatHelper::PAYMENT_STATUS_TONES.fetch(status), size: :sm) %>
+            </div>
+            <dl class="space-y-2 text-sm">
+            <%= render DS::DetailRow.new(label: t(".due")) do |row| %>
+              <% row.with_value { tag.span(format_money(calculation.zakat_due_money), class: "privacy-sensitive tabular-nums") } %>
+            <% end %>
+            <%= render DS::DetailRow.new(label: t(".paid")) do |row| %>
+              <% row.with_value { tag.span(format_money(calculation.paid_money), class: "privacy-sensitive tabular-nums") } %>
+            <% end %>
+            <%= render DS::DetailRow.new(label: t(".remaining")) do |row| %>
+              <% row.with_value { tag.span(format_money(calculation.remaining_money), class: "privacy-sensitive tabular-nums") } %>
+            <% end %>
+            </dl>
+            <% unless status == :paid %>
+              <%= render DS::Link.new(text: t(".pay_this"), href: new_zakat_payment_path(calculation_id: calculation.id), variant: "secondary", size: "sm", frame: :modal) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <%= render DS::Card.new do %>
+        <p class="text-sm text-secondary"><%= t(".no_records") %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if @advance_totals.any? %>
+    <%= render DS::Card.new(class: "space-y-2") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".advance_title") %></h2>
+      <p class="text-sm text-primary privacy-sensitive tabular-nums"><%= @advance_totals.map { |money| format_money(money) }.join(" · ") %></p>
+      <p class="text-xs text-secondary">
+        <%= advance_choice ? t("zakat.scholar_choices.advance_payments.options.#{advance_choice}") : t(".advance_undecided") %>
+      </p>
+      <p class="text-xs text-subdued"><%= t("zakat.shared.not_covered") %></p>
+      <%= render DS::Link.new(text: t(".advance_settings"), href: edit_zakat_profile_path, variant: "ghost", size: "sm") %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Section.new(title: t(".payments_title"), count: @payments.size) do %>
+    <% if @payments.any? %>
+      <%= render DS::Table.new(rows: @payments, label: t(".payments_title")) do |table| %>
+        <% table.with_column(t(".paid_on")) { |payment| format_date(payment.paid_on) } %>
+        <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.amount_money) } %>
+        <% table.with_column(t(".beneficiary")) do |payment| %>
+          <span class="block text-primary"><%= payment.beneficiary.presence || t(".not_given") %></span>
+          <% if payment.beneficiary_category %>
+            <span class="block text-xs text-secondary"><%= t("zakat.beneficiary_categories.#{payment.beneficiary_category}") %></span>
+          <% end %>
+        <% end %>
+        <% table.with_column(t(".record")) { |payment| payment.calculation ? payment.calculation.hijri_label : t(".not_linked") } %>
+        <% table.with_column(t(".transaction")) do |payment| %>
+          <% if (entry = payment.linked_transaction&.entry) %>
+            <%= link_to entry.name, transaction_path(entry), class: "text-link underline underline-offset-2", data: { turbo_frame: "drawer", turbo_prefetch: false } %>
+          <% else %>
+            <span class="text-secondary"><%= t(".no_transaction") %></span>
+          <% end %>
+        <% end %>
+        <% table.with_column(t(".actions"), numeric: true) do |payment| %>
+          <%= render DS::Button.new(variant: :icon, icon: "trash-2", href: zakat_payment_path(payment), method: :delete,
+                aria: { label: t(".delete") },
+                confirm: CustomConfirm.for_resource_deletion(t(".payment_name", date: format_date(payment.paid_on)))) %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <%= render DS::Card.new do %>
+        <%= render DS::EmptyState.new(icon: "hand-heart", title: t(".empty_title"), description: t(".empty_body")) %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render "zakat/shared/disclaimer" %>
+</div>

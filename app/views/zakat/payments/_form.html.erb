@@ -1,0 +1,28 @@
+<%# locals: (payment:, transaction_candidates:) %>
+<%= styled_form_with model: payment, url: zakat_payments_path, method: :post, class: "space-y-4" do |f| %>
+  <% if payment.errors.any? %>
+    <%= render DS::Alert.new(variant: :error, message: payment.errors.full_messages.to_sentence) %>
+  <% end %>
+
+  <p class="text-sm text-secondary"><%= t(".record_only") %></p>
+
+  <%= f.select :calculation_id,
+        zakat_profile.calculations.latest_first.map { |calculation| [ t(".record_option", hijri: calculation.hijri_label, date: format_date(calculation.hawl_end_on)), calculation.id ] },
+        { label: t(".calculation"), include_blank: t(".no_record"), help_text: t(".calculation_help") } %>
+
+  <%= f.select :transaction_id,
+        transaction_candidates.map { |txn| [ t(".transaction_option", date: format_date(txn.entry.date), name: txn.entry.name, amount: txn.entry.amount_money.abs.format), txn.id ] },
+        { label: t(".transaction"), include_blank: t(".no_transaction"), help_text: t(".transaction_help") } %>
+
+  <%= f.money_field :amount, label: t(".amount"), min: 0, required: false, help_text: t(".amount_help") %>
+  <%= f.date_field :paid_on, label: t(".paid_on"), help_text: t(".paid_on_help") %>
+  <%= f.text_field :beneficiary, label: t(".beneficiary"), maxlength: 255, help_text: t(".beneficiary_help") %>
+  <%= f.select :beneficiary_category,
+        Zakat::Payment::BENEFICIARY_CATEGORIES.map { |category| [ t("zakat.beneficiary_categories.#{category}"), category ] },
+        { label: t(".beneficiary_category"), include_blank: t(".not_set"), help_text: t(".beneficiary_category_help") } %>
+  <%= f.text_area :note, label: t(".note"), rows: 2 %>
+
+  <div class="flex justify-end">
+    <%= render DS::Button.new(text: t(".save"), type: :submit) %>
+  </div>
+<% end %>

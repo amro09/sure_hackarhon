@@ -21,6 +21,8 @@ class Zakat::Payment < ApplicationRecord
   validate :currency_matches_calculation
   validate :transaction_visible_to_member
 
+  before_validation :fill_from_transaction
+
   normalizes :beneficiary_category, with: ->(value) { value.presence }
   normalizes :currency, with: ->(value) { value.to_s.strip.upcase }
 
@@ -48,6 +50,19 @@ class Zakat::Payment < ApplicationRecord
   end
 
   private
+    # A payment recorded from a transaction takes the amount, currency and
+    # date the member left blank from it.
+    def fill_from_transaction
+      entry = linked_transaction&.entry
+      return unless entry
+
+      if amount.blank?
+        self.amount = entry.amount.abs
+        self.currency = entry.currency
+      end
+      self.paid_on ||= entry.date
+    end
+
     def calculation_belongs_to_profile
       errors.add(:calculation, :invalid) if calculation && calculation.profile_id != profile_id
     end

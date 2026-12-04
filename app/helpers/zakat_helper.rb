@@ -6,6 +6,7 @@ module ZakatHelper
       { key: :assets, path: zakat_assets_path },
       { key: :calculator, path: zakat_calculator_path },
       { key: :hawl, path: zakat_hawl_path },
+      { key: :payments, path: zakat_payments_path },
       { key: :settings, path: edit_zakat_profile_path }
     ]
   end
@@ -103,6 +104,14 @@ module ZakatHelper
 
   def zakat_reminder_variant(alert)
     REMINDER_VARIANTS.fetch(alert.kind, :info)
+  end
+
+  PAYMENT_STATUS_TONES = { paid: :success, partly_paid: :warning, unpaid: :warning }.freeze
+
+  def zakat_payment_status(calculation)
+    return :paid if calculation.fully_paid? || calculation.zakat_due.zero?
+
+    calculation.paid_amount.positive? ? :partly_paid : :unpaid
   end
 
   def zakat_rule_source(rule)

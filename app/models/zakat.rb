@@ -18,7 +18,8 @@ module Zakat
     "receivables_expected" => %w[include exclude],
     "receivables_doubtful" => %w[exclude include],
     "trade_goods_valuation" => %w[gold silver],
-    "nisab_during_hawl" => %w[start_and_end whole_hawl]
+    "nisab_during_hawl" => %w[start_and_end whole_hawl],
+    "advance_payments" => %w[separate count_toward_hawl]
   }.freeze
 
   # What decided a breakdown line, in words: a rulebook rule or constant, the
