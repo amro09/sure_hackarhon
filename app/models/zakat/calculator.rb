@@ -250,11 +250,12 @@ class Zakat::Calculator
 
     def asset_line(item)
       value = value_of(item)
-      line = ->(included, rule, reason, amount: value, params: {}, approximation: false) {
+      line = ->(included, rule, reason, amount: value, params: {}, approximation: false, deferred: nil, deferred_kind: nil) {
         Zakat::BreakdownLine.new(
           item_key: item.key, source: item.source, name: item.name, category: item.category, side: :asset,
           value: value, zakatable: included ? BigDecimal(amount.to_s) : BigDecimal(0), included: included,
-          rule: rule, reason: reason, reason_params: params, pool: pool_of(item), approximation: approximation
+          rule: rule, reason: reason, reason_params: params, pool: pool_of(item), approximation: approximation,
+          deferred: deferred, deferred_kind: deferred && deferred_kind
         )
       }
 
@@ -291,14 +292,35 @@ class Zakat::Calculator
       end
     end
 
+    # Under a separate Hawl only the lowest balance since the Hawl began is
+    # counted (an approximation from daily balances); the rest is younger
+    # than one year and is shown beside it: "not yet due" for the Maliki
+    # school, "may be paid early (advance payment)" for the others. Under
+    # join_hawl the whole balance counts; for the Palestinian methodology the
+    # younger part is labelled as advance payment, permitted when needed.
     def cash_line(item, value, line)
       return line.call(true, "hawl", :cash) if hawl_start.nil?
-      return line.call(true, "acquired_during_hawl", :cash_join_hawl) if rules["acquired_during_hawl"] == "join_hawl"
+
+      younger = item.hawl_floor && (value - [ item.hawl_floor, value ].min)
+      younger = nil unless younger&.positive?
+
+      if rules["acquired_during_hawl"] == "join_hawl"
+        return line.call(true, "acquired_during_hawl", :cash_join_hawl_palestine, deferred: younger, deferred_kind: :advance_included) if younger && school == "palestine"
+
+        return line.call(true, "acquired_during_hawl", :cash_join_hawl)
+      end
       return line.call(true, "acquired_during_hawl", :cash_no_history, approximation: true) if item.hawl_floor.nil?
 
       floor = [ item.hawl_floor, value ].min
       line.call(true, "acquired_during_hawl", :cash_separate_hawl, amount: floor, approximation: true,
-                params: { date: I18n.l(hawl_start) })
+                params: { date: I18n.l(hawl_start) }, deferred: younger,
+                deferred_kind: school == "maliki" ? :not_yet_due : :advance_payment)
+    end
+
+    # The school whose labels apply: the methodology, or a custom one's base.
+    def school
+      methodology = (@overrides[:methodology] || profile.methodology).to_s
+      methodology == "custom" ? profile.custom_base_methodology.to_s : methodology
     end
 
     def metal_line(item, line)

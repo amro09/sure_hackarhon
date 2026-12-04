@@ -234,6 +234,10 @@ en:
       no_price: Not counted yet, today's metal price is missing.
       cash: Counted in full as money.
       cash_join_hawl: Counted in full; money acquired during the Hawl joins it under your settings.
+      cash_join_hawl_palestine: >-
+        Counted in full; money acquired during the Hawl joins it under your
+        settings. Part of this money is younger than one year; paying it now
+        counts as advance payment, which is permitted when there is a need.
       cash_no_history: Counted in full; there is no balance history to find money acquired during the Hawl.
       cash_separate_hawl: Only the lowest balance since %{date} is counted; money that arrived later starts its own Hawl under your settings. This is an approximation from your daily balances.
       acquired_separate_hawl: Not counted this year; it was acquired on %{date}, during the Hawl, and starts its own Hawl under your settings.
@@ -305,6 +309,10 @@ en:
         counted_debts: Deducted
         why: Why
         approximation: approximation
+        deferred:
+          not_yet_due: "%{amount} is younger than one year: not yet due (approximation)."
+          advance_payment: "%{amount} is younger than one year: it may be paid early (advance payment) (approximation)."
+          advance_included: "%{amount} of it is younger than one year; paying it now counts as advance payment, which is permitted when there is a need (approximation)."
         sources:
           automatic: From your accounts
           manual: Added by you

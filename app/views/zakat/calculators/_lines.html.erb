@@ -10,6 +10,9 @@
       <% table.with_column(t("zakat.calculators.lines.value"), numeric: true, class: "privacy-sensitive") { |line| zakat_money(line.value, result.currency) } %>
       <% table.with_column(t("zakat.calculators.lines.counted_#{kind}"), numeric: true, class: "privacy-sensitive") do |line| %>
         <span class="<%= line.included ? "text-primary" : "text-subdued" %>"><%= zakat_money(line.zakatable, result.currency) %></span>
+        <% if line.deferred %>
+          <p class="text-xs text-secondary font-normal whitespace-normal"><%= t("zakat.calculators.lines.deferred.#{line.deferred_kind}", amount: zakat_money(line.deferred, result.currency)) %></p>
+        <% end %>
       <% end %>
       <% table.with_column(t("zakat.calculators.lines.why")) do |line| %>
         <p class="text-xs text-primary whitespace-normal"><%= zakat_reason(line) %></p>

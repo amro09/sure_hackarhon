@@ -137,6 +137,31 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal BigDecimal(200), silver.zakat_due
   end
 
+  test "separate Hawl: the part above the lowest balance is labelled per school" do
+    start = Date.new(2026, 2, 18)
+    account = cash_account(10_000)
+    account.balances.create!(date: start - 1, balance: 9_000, currency: "USD", start_cash_balance: 9_000)
+    account.balances.create!(date: start + 40, balance: 7_000, currency: "USD", start_cash_balance: 7_000)
+    profile = profile_for("maliki")
+    no_continuity = { continuity: nil }
+
+    { "maliki" => :not_yet_due, "shafii" => :advance_payment, "hanbali" => :advance_payment }.each do |school, kind|
+      result = calculate(profile, hawl_start: start, rules: Zakat::Rulebook.current.resolve(school), methodology: school, **no_continuity)
+      checking = line(result, "Checking")
+
+      assert_equal [ BigDecimal(7_000), true ], [ checking.zakatable, checking.approximation ], school
+      assert_equal [ BigDecimal(3_000), kind ], [ checking.deferred, checking.deferred_kind ], school
+    end
+
+    palestine = calculate(profile, hawl_start: start, rules: Zakat::Rulebook.current.resolve("palestine"), methodology: "palestine", **no_continuity)
+    checking = line(palestine, "Checking")
+    assert_equal [ BigDecimal(10_000), :cash_join_hawl_palestine ], [ checking.zakatable, checking.reason ]
+    assert_equal [ BigDecimal(3_000), :advance_included ], [ checking.deferred, checking.deferred_kind ]
+
+    hanafi = calculate(profile, hawl_start: start, rules: Zakat::Rulebook.current.resolve("hanafi"), methodology: "hanafi", **no_continuity)
+    assert_equal [ :cash_join_hawl, nil ], [ line(hanafi, "Checking").reason, line(hanafi, "Checking").deferred ]
+  end
+
   test "Hanafi: money acquired during the Hawl joins it" do
     profile = profile_for("hanafi")
     cash_account(10_000)
