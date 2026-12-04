@@ -698,6 +698,10 @@ en:
         hawl: Hawl
         due_on: Due %{hijri}
         open_hawl: Hawl details
+        payments: Paid and unpaid
+        last_record: "Hawl ending %{hijri}"
+        no_record: No yearly record yet. Paid and unpaid amounts show once you save one.
+        open_payments: Payments
         today: Today
         missing_body: Some of your wealth cannot be counted until you answer a few questions.
         review_assets: Review your assets

@@ -57,4 +57,23 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match I18n.t("zakat.reminders.due_soon.title"), response.body
   end
+
+  test "the dashboard shows paid and unpaid amounts for the last yearly record" do
+    profile = zakat_profiles(:admin)
+    record = profile.calculations.create!(
+      hawl_start_on: Date.new(2025, 3, 1), hawl_end_on: Date.new(2026, 2, 18), hijri_label: "1 Ramadan 1447 AH",
+      methodology: "hanafi", rulebook_version: 1, nisab_basis: "gold", gold_price_per_gram: 100,
+      silver_price_per_gram: 1, price_source: "live", prices_on: Date.new(2026, 2, 18), nisab_amount: 8500,
+      total_assets: 20_000, total_deductions: 0, net_wealth: 20_000, rate: 0.025, zakat_due: 500, currency: "USD"
+    )
+    profile.payments.create!(calculation: record, amount: 120, currency: "USD", paid_on: Date.new(2026, 3, 1))
+    sign_in @admin
+
+    get zakat_url
+
+    assert_response :success
+    assert_match I18n.t("zakat.dashboard.overview.last_record", hijri: "1 Ramadan 1447 AH"), response.body
+    assert_match "$120.00", response.body
+    assert_match "$380.00", response.body
+  end
 end

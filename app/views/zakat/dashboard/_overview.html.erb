@@ -18,7 +18,7 @@
   <%= render DS::Link.new(text: t("zakat.dashboard.overview.see_calculation"), href: zakat_calculator_path, variant: "secondary", size: "sm", icon: "arrow-right", icon_position: :right) %>
 </div>
 
-<section class="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4 gap-3" aria-label="<%= t("zakat.dashboard.overview.label") %>">
+<section class="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-3" aria-label="<%= t("zakat.dashboard.overview.label") %>">
   <%= render DS::Card.new do %>
     <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.nisab", basis: t("zakat.nisab_bases.#{profile.nisab_basis}")) %></p>
     <% if nisab %>
@@ -66,6 +66,25 @@
       <p class="text-xs text-secondary"><%= format_date(hawl.end_on, :long) %> · <%= t("zakat.hawls.show.days_left", count: hawl.days_left) %></p>
     <% end %>
     <%= link_to t("zakat.dashboard.overview.open_hawl"), zakat_hawl_path, class: "text-xs text-link underline underline-offset-2 mt-2" %>
+  <% end %>
+
+  <% record = hawl.last_calculation %>
+  <%= render DS::Card.new do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.payments") %></p>
+    <% if record %>
+      <p class="text-sm text-secondary mt-2"><%= t("zakat.dashboard.overview.last_record", hijri: record.hijri_label) %></p>
+      <dl class="space-y-1 text-sm mt-1">
+        <%= render DS::DetailRow.new(label: t("zakat.payments.index.paid")) do |row| %>
+          <% row.with_value { tag.span(format_money(record.paid_money), class: "privacy-sensitive tabular-nums") } %>
+        <% end %>
+        <%= render DS::DetailRow.new(label: t("zakat.payments.index.remaining")) do |row| %>
+          <% row.with_value { tag.span(format_money(record.remaining_money), class: "privacy-sensitive tabular-nums font-medium") } %>
+        <% end %>
+      </dl>
+    <% else %>
+      <p class="text-sm text-secondary mt-2"><%= t("zakat.dashboard.overview.no_record") %></p>
+    <% end %>
+    <%= link_to t("zakat.dashboard.overview.open_payments"), zakat_payments_path, class: "text-xs text-link underline underline-offset-2 mt-2" %>
   <% end %>
 
   <%= render DS::Card.new do %>
