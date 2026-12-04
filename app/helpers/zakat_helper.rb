@@ -4,6 +4,7 @@ module ZakatHelper
     [
       { key: :dashboard, path: zakat_path },
       { key: :assets, path: zakat_assets_path },
+      { key: :calculator, path: zakat_calculator_path },
       { key: :settings, path: edit_zakat_profile_path }
     ]
   end
@@ -83,5 +84,29 @@ module ZakatHelper
 
   def zakat_reason(line)
     t("zakat.reasons.#{line.reason}", **line.reason_params.to_h.symbolize_keys)
+  end
+
+  # Where a line's treatment comes from: a rulebook rule or constant, the
+  # member's own choice, or the app's default (never presented as a ruling).
+  def zakat_rule_source(rule)
+    rulebook = Zakat::Rulebook.current
+    case rule
+    when :user_choice then t("zakat.rule_sources.user_choice")
+    when :scholar_choice then t("zakat.rule_sources.scholar_choice")
+    when :app_default then t("zakat.rule_sources.app_default")
+    else
+      rulebook.rule?(rule) ? t("zakat.rule_sources.rule", title: t("zakat.rules.#{rule}.title")) : t("zakat.rule_sources.constant", title: t("zakat.constants.#{rule}"))
+    end
+  end
+
+  def zakat_references_for(rule)
+    rulebook = Zakat::Rulebook.current
+    return [] unless rule.is_a?(String)
+
+    rulebook.rule?(rule) ? rulebook.references_for_rule(rule) : rulebook.references_for_constant(rule)
+  end
+
+  def zakat_money(amount, currency = zakat_profile.currency)
+    amount.nil? ? t("zakat.shared.unknown") : format_money(Money.new(amount, currency))
   end
 end

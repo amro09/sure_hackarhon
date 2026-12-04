@@ -1,0 +1,334 @@
+# Applies the member's resolved rules to their Zakat items, line by line, and
+# returns the result: every line's inclusion, counted amount, the rule that
+# decided it and a reason; the steps from total assets to the amount due; and
+# what is still missing. It never assumes an asset is Zakatable, and it never
+# writes anything (the exchange-rate lookups it triggers keep their own cache).
+#
+# Overrides, for the simulator: rules: (a full rule set), nisab_basis:,
+# prices: { gold:, silver: } per gram, item_values: { item key => value },
+# extra_items: [Zakat::AssetCollector::Item], scholar_choices:.
+class Zakat::Calculator
+  POOLS = %i[gold silver money].freeze
+
+  Result = Data.define(
+    :currency, :date, :hawl_start, :methodology, :rules, :rulebook_version, :nisab_basis, :prices,
+    :lines, :pools, :steps, :missing, :total_assets, :total_deductions, :net_wealth, :nisab, :rate,
+    :zakat_due, :above_nisab
+  ) do
+    def asset_lines = lines.select(&:asset?)
+    def liability_lines = lines.select(&:liability?)
+    def blocking_missing? = missing.any?(&:blocking)
+    def complete? = !blocking_missing? && !zakat_due.nil?
+    def zakat_due_money = zakat_due && Money.new(zakat_due, currency)
+    def nisab_money = nisab && Money.new(nisab, currency)
+    def total_assets_money = Money.new(total_assets, currency)
+    def total_deductions_money = Money.new(total_deductions, currency)
+    def net_wealth_money = Money.new(net_wealth, currency)
+  end
+
+  Pool = Data.define(:key, :total, :deductions, :net, :nisab, :nisab_basis, :above_nisab, :zakat_due)
+
+  attr_reader :profile, :date, :hawl_start
+
+  def initialize(profile, date: Date.current, hawl_start: nil, collector: nil, overrides: {})
+    @profile = profile
+    @date = date
+    @hawl_start = hawl_start
+    @overrides = overrides.to_h.symbolize_keys
+    @collector = collector || Zakat::AssetCollector.new(profile, date: date, hawl_start: hawl_start)
+  end
+
+  def result
+    @result ||= build_result
+  end
+
+  def rules
+    @rules ||= (@overrides[:rules] || profile.resolved_rules).to_h.stringify_keys
+  end
+
+  def nisab_basis
+    (@overrides[:nisab_basis] || profile.nisab_basis).to_s
+  end
+
+  def prices
+    @prices ||= profile.metal_prices(date: date, overrides: @overrides[:prices] || {})
+  end
+
+  private
+    attr_reader :collector
+
+    def rulebook
+      profile.rulebook
+    end
+
+    def currency
+      profile.currency
+    end
+
+    def scholar_choice(key)
+      value = @overrides.dig(:scholar_choices, key.to_s) || profile.scholar_choices.to_h[key.to_s]
+      Zakat::SCHOLAR_CHOICES.fetch(key.to_s).include?(value) ? value : nil
+    end
+
+    def items
+      @items ||= begin
+        values = (@overrides[:item_values] || {}).transform_keys(&:to_s)
+        collected = collector.items.map do |item|
+          values.key?(item.key) ? item.dup.tap { |copy| copy.value = BigDecimal(values[item.key].to_s) } : item
+        end
+        collected + Array(@overrides[:extra_items])
+      end
+    end
+
+    def build_result
+      asset_lines = items.select(&:asset?).map { |item| asset_line(item) }
+      deduction = Zakat::DebtDeduction.new(items: items, rule: rules.fetch("debt_deduction"))
+      liability_lines = deduction.lines
+
+      total_assets = asset_lines.select(&:included).sum(BigDecimal(0), &:zakatable)
+      total_deductions = deduction.total
+      net = [ total_assets - total_deductions, BigDecimal(0) ].max
+      rate = rulebook.rate
+
+      pools = combine? ? combined_pool(net, total_assets, total_deductions) : separate_pools(asset_lines, total_deductions)
+      due = pools.any? { |pool| pool.zakat_due.nil? && pool.total.positive? } ? nil : pools.sum(BigDecimal(0)) { |pool| pool.zakat_due || 0 }
+      nisab = combine? ? pools.first.nisab : nisab_for(nisab_basis)
+      above = combine? ? pools.first.above_nisab : pools.any?(&:above_nisab)
+
+      Result.new(
+        currency: currency, date: date, hawl_start: hawl_start,
+        methodology: @overrides[:methodology] || profile.methodology,
+        rules: rules, rulebook_version: rulebook.version, nisab_basis: nisab_basis, prices: prices,
+        lines: asset_lines + liability_lines, pools: pools,
+        steps: steps(total_assets, total_deductions, net, pools, rate, due),
+        missing: missing(asset_lines, deduction),
+        total_assets: total_assets, total_deductions: total_deductions, net_wealth: net,
+        nisab: nisab, rate: rate, zakat_due: due&.round(2), above_nisab: above
+      )
+    end
+
+    def combine?
+      rules.fetch("combine_for_nisab") == "true"
+    end
+
+    # --- Nisab ---------------------------------------------------------------
+
+    def nisab_for(basis)
+      price = prices[basis]
+      price.missing? ? nil : (price.per_gram * rulebook.nisab_grams(basis)).round(4)
+    end
+
+    def combined_pool(net, total, deductions)
+      nisab = nisab_for(nisab_basis)
+      above = nisab && net.positive? && net >= nisab
+      due = nisab.nil? ? nil : (above ? net * rulebook.rate : BigDecimal(0))
+      [ Pool.new(key: :combined, total: total, deductions: deductions, net: net, nisab: nisab, nisab_basis: nisab_basis, above_nisab: above, zakat_due: due) ]
+    end
+
+    # Gold and silver are each tested against their own Nisab; money and
+    # trade goods against the member's choice for them, else their Nisab
+    # basis. Debts come off money first, then gold, then silver.
+    def separate_pools(asset_lines, deductions)
+      remaining = deductions
+      %i[money gold silver].map { |key|
+        total = asset_lines.select { |line| line.included && line.pool == key }.sum(BigDecimal(0), &:zakatable)
+        taken = [ remaining, total ].min
+        remaining -= taken
+        net = total - taken
+        basis = case key
+        when :gold then "gold"
+        when :silver then "silver"
+        else scholar_choice(:trade_goods_valuation) || nisab_basis
+        end
+        nisab = nisab_for(basis)
+        above = nisab && net.positive? && net >= nisab
+        due = if total.zero? then BigDecimal(0)
+        elsif nisab.nil? then nil
+        else above ? net * rulebook.rate : BigDecimal(0)
+        end
+        Pool.new(key: key, total: total, deductions: taken, net: net, nisab: nisab, nisab_basis: basis, above_nisab: above, zakat_due: due)
+      }.sort_by { |pool| POOLS.index(pool.key) }
+    end
+
+    def steps(total_assets, deductions, net, pools, rate, due)
+      [
+        { key: "total_assets", amount: total_assets },
+        { key: "deductions", amount: deductions, rule: "debt_deduction", value: rules["debt_deduction"] },
+        { key: "net", amount: net },
+        *pools.map { |pool|
+          price = prices[pool.nisab_basis]
+          { key: "nisab", pool: pool.key.to_s, basis: pool.nisab_basis, grams: rulebook.nisab_grams(pool.nisab_basis),
+            price_per_gram: price.per_gram, price_source: price.source.to_s, nisab: pool.nisab, net: pool.net, above: pool.above_nisab }
+        },
+        { key: "rate", rate: rate },
+        { key: "due", amount: due }
+      ].map { |step| step.transform_values { |value| value.is_a?(BigDecimal) ? value.round(4) : value } }
+    end
+
+    # --- Missing information -------------------------------------------------
+
+    def missing(asset_lines, deduction)
+      found = collector.missing + deduction.missing
+      found += Array(@overrides[:extra_items]).filter_map { |item| collector.missing_for(item) }
+      found += price_missing(asset_lines)
+      found.uniq { |info| [ info.key, info.item_key ] }
+    end
+
+    def price_missing(asset_lines)
+      metals = []
+      metals << nisab_basis if prices[nisab_basis].missing?
+      unless combine?
+        metals << "gold" if prices.gold.missing? && asset_lines.any? { |line| line.pool == :gold }
+        metals << "silver" if prices.silver.missing? && asset_lines.any? { |line| line.pool == :silver }
+      end
+      metals |= items.select { |item| item.asset? && item.by_weight? && prices[metal_of(item)].missing? }.map { |item| metal_of(item) }
+      metals.uniq.map do |metal|
+        Zakat::AssetCollector::MissingInfo.new(key: :price, item_key: "price:#{metal}", name: I18n.t("zakat.metals.#{metal}"), blocking: true)
+      end
+    end
+
+    # --- Asset lines ---------------------------------------------------------
+
+    def metal_of(item)
+      item.category == :silver ? "silver" : "gold"
+    end
+
+    def value_of(item)
+      return item.value unless item.by_weight?
+
+      price = prices[metal_of(item)]
+      return nil if price.missing?
+
+      (item.weight_grams * (item.purity || 1) * price.per_gram).round(4)
+    end
+
+    def pool_of(item)
+      case item.category
+      when :gold, :gold_investment then :gold
+      when :silver then :silver
+      else :money
+      end
+    end
+
+    def asset_line(item)
+      value = value_of(item)
+      line = ->(included, rule, reason, amount: value, params: {}, approximation: false) {
+        Zakat::BreakdownLine.new(
+          item_key: item.key, source: item.source, name: item.name, category: item.category, side: :asset,
+          value: value, zakatable: included ? BigDecimal(amount.to_s) : BigDecimal(0), included: included,
+          rule: rule, reason: reason, reason_params: params, pool: pool_of(item), approximation: approximation
+        )
+      }
+
+      return line.call(false, :user_choice, :not_your_share) if item.share.to_d.zero?
+      return line.call(false, :app_default, (item.by_weight? ? :no_price : :no_rate)) if value.nil?
+      return line.call(false, :user_choice, :excluded_by_you) if item.treatment == "exclude"
+      return line.call(true, :user_choice, :included_by_you) if item.treatment == "include"
+
+      if acquired_this_hawl?(item) && rules["acquired_during_hawl"] == "separate_hawl"
+        return line.call(false, "acquired_during_hawl", :acquired_separate_hawl, params: { date: I18n.l(item.acquired_on) })
+      end
+
+      rule_line(item, value, line)
+    end
+
+    def acquired_this_hawl?(item)
+      hawl_start.present? && item.acquired_on.present? && item.acquired_on > hawl_start
+    end
+
+    def rule_line(item, value, line)
+      case item.category
+      when :cash then cash_line(item, value, line)
+      when :gold, :silver then metal_line(item, line)
+      when :gold_investment then line.call(true, "gold_nisab_grams", :gold_investment)
+      when :stocks, :crypto, :investment then market_line(item, line)
+      when :business_inventory then trade_line(item.usage, line, reason: :trade_goods)
+      when :commercial_real_estate, :other_asset then manual_usage_line(item, line)
+      when :receivable then receivable_line(item, line)
+      when :retirement, :restricted then line.call(false, :user_choice, :needs_confirmation)
+      when :minor_account then minor_line(line)
+      when :personal_property, :vehicle then personal_line(item, line)
+      when :business_property, :property, :other_account_asset then intent_line(item, line)
+      else line.call(false, :app_default, :not_classified)
+      end
+    end
+
+    def cash_line(item, value, line)
+      return line.call(true, "hawl", :cash) if hawl_start.nil?
+      return line.call(true, "acquired_during_hawl", :cash_join_hawl) if rules["acquired_during_hawl"] == "join_hawl"
+      return line.call(true, "acquired_during_hawl", :cash_no_history, approximation: true) if item.hawl_floor.nil?
+
+      floor = [ item.hawl_floor, value ].min
+      line.call(true, "acquired_during_hawl", :cash_separate_hawl, amount: floor, approximation: true,
+                params: { date: I18n.l(hawl_start) })
+    end
+
+    def metal_line(item, line)
+      constant = item.category == :silver ? "silver_nisab_grams" : "gold_nisab_grams"
+
+      case item.usage
+      when "personal_jewelry"
+        exempt = rules["jewelry_personal_use"] == "exempt"
+        line.call(!exempt, "jewelry_personal_use", exempt ? :jewelry_exempt : :jewelry_zakatable)
+      when "trade", "trade_waiting"
+        trade_line(item.usage, line, reason: :trade_goods)
+      else
+        line.call(true, constant, item.by_weight? ? :metal_by_weight : :metal)
+      end
+    end
+
+    def market_line(item, line)
+      return trade_line(item.intent, line, reason: :trade_goods) if item.intent.in?(%w[trade trade_waiting])
+
+      line.call(true, :app_default, :market_value)
+    end
+
+    def trade_line(usage, line, reason:)
+      if usage == "trade_waiting"
+        on_sale = rules["trade_goods_waiting"] == "on_sale"
+        line.call(!on_sale, "trade_goods_waiting", on_sale ? :trade_waiting_on_sale : :trade_waiting_annual)
+      else
+        line.call(true, "trade_goods_waiting", reason)
+      end
+    end
+
+    def manual_usage_line(item, line)
+      case item.usage
+      when "trade", "trade_waiting" then trade_line(item.usage, line, reason: :trade_goods)
+      when nil then line.call(false, :app_default, :not_classified)
+      else line.call(false, :app_default, :held_investment_not_covered)
+      end
+    end
+
+    def receivable_line(item, line)
+      return line.call(false, :app_default, :not_classified) if item.collectability.nil?
+
+      choice = scholar_choice(:"receivables_#{item.collectability}")
+      return line.call(false, :scholar_choice, :awaiting_your_choice) if choice.nil?
+
+      line.call(choice == "include", :scholar_choice, choice == "include" ? :receivable_included : :receivable_excluded)
+    end
+
+    def minor_line(line)
+      choice = scholar_choice(:minor_accounts)
+      return line.call(false, :scholar_choice, :awaiting_your_choice) if choice.nil?
+
+      line.call(choice == "include", :scholar_choice, choice == "include" ? :minor_included : :minor_excluded)
+    end
+
+    def personal_line(item, line)
+      return trade_line(item.intent, line, reason: :trade_goods) if item.intent.in?(%w[trade trade_waiting])
+      return line.call(false, :user_choice, :rental_investment_choice) if item.intent.in?(%w[rental investment])
+
+      line.call(false, :app_default, :personal_use)
+    end
+
+    def intent_line(item, line)
+      case item.intent
+      when nil then line.call(false, :app_default, :not_classified)
+      when "personal_use" then line.call(false, :app_default, :personal_use)
+      when "trade", "trade_waiting" then trade_line(item.intent, line, reason: :trade_goods)
+      else line.call(false, :user_choice, :rental_investment_choice)
+      end
+    end
+end

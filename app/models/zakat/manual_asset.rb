@@ -7,12 +7,14 @@ class Zakat::ManualAsset < ApplicationRecord
   METAL_KINDS = %w[gold silver].freeze
   USAGES = %w[investment personal_jewelry trade trade_waiting].freeze
   COLLECTABILITIES = %w[expected doubtful].freeze
+  # Manual kinds that count only once the member says what they are held for.
+  NEEDS_USAGE = %w[commercial_real_estate other_asset].freeze
   # The kinds each optional field applies to. The form shows a field only for
   # these kinds, and a value left over from another kind is cleared.
   FIELD_KINDS = {
     weight_grams: METAL_KINDS,
     purity: METAL_KINDS,
-    usage: METAL_KINDS + %w[business_inventory],
+    usage: METAL_KINDS + %w[business_inventory commercial_real_estate other_asset],
     collectability: %w[receivable],
     due_within_year_amount: %w[long_term_debt],
     acquired_on: %w[cash gold silver stocks investment]

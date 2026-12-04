@@ -1,0 +1,11 @@
+<%# locals: (references:) %>
+<% if references.any? %>
+  <ul class="space-y-1" aria-label="<%= t("zakat.shared.references") %>">
+    <% references.each do |reference| %>
+      <li>
+        <%= link_to reference.title, reference.url, target: "_blank", rel: "noopener noreferrer", lang: "ar", dir: "auto", class: "text-link underline underline-offset-2" %>
+        <span class="text-subdued">· <%= reference.publisher %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

@@ -2,6 +2,22 @@
 <% profile = dashboard.profile %>
 <% nisab = dashboard.nisab_money %>
 
+<% result = dashboard.result %>
+<section class="grid grid-cols-2 @3xl:grid-cols-4 gap-3" aria-label="<%= t("zakat.dashboard.overview.totals") %>">
+  <% [ [ :assets, result.total_assets ], [ :liabilities, result.total_deductions ], [ :net, result.net_wealth ], [ :due, result.zakat_due ] ].each do |key, amount| %>
+    <%= render DS::Card.new do %>
+      <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.figures.#{key}") %></p>
+      <p class="text-xl @3xl:text-2xl font-medium <%= amount.nil? ? "text-warning" : "text-primary" %> tabular-nums mt-2 privacy-sensitive"><%= zakat_money(amount, result.currency) %></p>
+      <% if key == :due %>
+        <p class="text-xs text-secondary mt-1"><%= result.above_nisab ? t("zakat.dashboard.overview.above_nisab") : t("zakat.dashboard.overview.below_nisab") %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>
+<div class="flex justify-end">
+  <%= render DS::Link.new(text: t("zakat.dashboard.overview.see_calculation"), href: zakat_calculator_path, variant: "secondary", size: "sm", icon: "arrow-right", icon_position: :right) %>
+</div>
+
 <section class="grid grid-cols-1 @2xl:grid-cols-3 gap-3" aria-label="<%= t("zakat.dashboard.overview.label") %>">
   <%= render DS::Card.new do %>
     <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.nisab", basis: t("zakat.nisab_bases.#{profile.nisab_basis}")) %></p>

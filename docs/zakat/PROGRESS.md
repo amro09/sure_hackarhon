@@ -11,8 +11,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 1. Foundation | done | 07e2ce87a |
 | 2. Automatic financial data integration | done | 7b727ab34 |
 | 3. Asset management | done | 01de8c1ef |
-| 4. Liabilities and debt management | done | see git log |
-| 5. Calculation engine + breakdown | not started | |
+| 4. Liabilities and debt management | done | 9a2ebf9de |
+| 5. Calculation engine + breakdown | done | see git log |
 | 6. Live Nisab and market valuation | not started | |
 | 7. Hijri calendar and Hawl tracking | not started | |
 | 8. AI Zakat assistant | not started | |
@@ -60,6 +60,22 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   by the rulebook, so the member chooses Include or Exclude.
 - Reused `frequency_fields_controller.js` for showing fields by kind rather
   than adding a near-identical Stimulus controller.
+- Shares, funds, crypto and manual investments count at market value as an
+  app default (the rulebook has no rule on them). The line says so and the
+  member can exclude the account. Homes and vehicles are not counted by
+  default, again labelled app default; trade intent makes them trade goods.
+- Separate Nisab pools (combine = false): gold against 85 g of gold, silver
+  against 595 g of silver, money and trade goods against the member's choice
+  for that question (a question the rulebook does not cover), else their
+  Nisab basis. When debts are deducted under separate pools (possible only
+  through Custom), they come off money first, then gold, then silver; this is
+  an app approach, documented here and in the guide.
+- Manual commercial real estate and "other asset" entries count only when
+  held for trade; held as an investment they are not covered by the rulebook
+  and the line says to add the value as an Investment entry if a scholar
+  says it counts.
+- A metal entered by weight with no purity is valued as pure (24k), with a
+  non-blocking notice.
 - A property with no subtype is "not classified" rather than assumed to be a
   home or a business.
 - Unverified questions (minor's wealth such as UTMA/UGMA/529 accounts, Nisab
@@ -137,6 +153,30 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   excluded/unconvertible/unclaimed debts) and a controller test for adding
   debts and seeing the deduction change with the rule. Zakat suite: 76 runs,
   0 failures.
+
+### 5. Calculation engine and breakdown
+- `Zakat::Calculator` applies the resolved rules item by item and returns a
+  `Result`: every line (included or not, amount counted, the rule or choice
+  that decided it, a reason, approximation flag), the Nisab pools, the steps
+  (total assets, deductions, net, Nisab per pool with price source, rate,
+  due), and the missing-information list. Supports the jewellery rule, the
+  three debt rules, combined or separate Nisab (gold, silver, money), money
+  acquired during the Hawl (join, or the lowest balance since the Hawl began,
+  labelled an approximation; manual entries acquired during the Hawl are left
+  out), and the Maliki waiting-trader rule. It never assumes an asset counts
+  and never writes. Overrides (rules, Nisab basis, prices, line values,
+  hypothetical items, choices) are ready for the simulator.
+- `/zakat/calculator`: steps, asset and debt lines with reasons and the
+  source of each decision (rulebook rule, the member's choice, or app
+  default), and every rule's chosen option, the schools holding each option,
+  the rulebook note and its references. The dashboard shows Zakatable assets,
+  debts deducted, net wealth and the estimate.
+- Tests: `calculator_test.rb`, 16 scenarios computed by hand (one per preset
+  and custom, Shafi'i separate pools in both directions, below Nisab, mixed
+  currencies, missing price, shared account at 50%, debt rules, jewellery,
+  acquired during the Hawl both ways, nothing assumed Zakatable, trade
+  intent, scholar choice, overrides write nothing, steps);
+  `calculators_controller_test.rb`. Zakat suite: 95 runs, 0 failures.
 
 ## Blocked
 

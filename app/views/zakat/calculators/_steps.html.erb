@@ -1,0 +1,48 @@
+<%# locals: (result:) %>
+<% currency = result.currency %>
+<%= render DS::Card.new(class: "space-y-4") do %>
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="text-sm font-medium text-primary"><%= t("zakat.calculators.steps.title") %></h2>
+    <p class="text-xs text-secondary"><%= t("zakat.calculators.steps.as_of", date: format_date(result.date, :long)) %></p>
+  </div>
+
+  <div>
+    <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.calculators.steps.estimated_due") %></p>
+    <p class="text-3xl font-medium text-primary tabular-nums privacy-sensitive"><%= zakat_money(result.zakat_due, currency) %></p>
+    <% if result.zakat_due.nil? %>
+      <p class="text-xs text-warning mt-1"><%= t("zakat.calculators.steps.due_unknown") %></p>
+    <% elsif result.blocking_missing? %>
+      <p class="text-xs text-warning mt-1"><%= t("zakat.calculators.steps.incomplete") %></p>
+    <% end %>
+  </div>
+
+  <dl class="space-y-2 text-sm">
+    <%= render DS::DetailRow.new(label: t("zakat.calculators.steps.total_assets")) do |row| %>
+      <% row.with_value { tag.span(zakat_money(result.total_assets, currency), class: "privacy-sensitive tabular-nums") } %>
+    <% end %>
+    <%= render DS::DetailRow.new(label: t("zakat.calculators.steps.deductions")) do |row| %>
+      <% row.with_value { tag.span("− " + zakat_money(result.total_deductions, currency), class: "privacy-sensitive tabular-nums") } %>
+    <% end %>
+    <%= render DS::DetailRow.new(label: t("zakat.calculators.steps.net")) do |row| %>
+      <% row.with_value { tag.span(zakat_money(result.net_wealth, currency), class: "privacy-sensitive tabular-nums font-medium") } %>
+    <% end %>
+    <% result.pools.each do |pool| %>
+      <% price = result.prices[pool.nisab_basis] %>
+      <%= render DS::DetailRow.new(label: t("zakat.calculators.steps.nisab.#{pool.key}", basis: t("zakat.nisab_bases.#{pool.nisab_basis}"))) do |row| %>
+        <% row.with_value do %>
+          <span class="privacy-sensitive tabular-nums"><%= zakat_money(pool.nisab, currency) %></span>
+          <span class="block text-xs text-secondary">
+            <%= t("zakat.calculators.steps.nisab_detail", grams: Zakat::Rulebook.current.nisab_grams(pool.nisab_basis).to_i, source: zakat_price_source(price)) %>
+          </span>
+          <% unless pool.key == :combined %>
+            <span class="block text-xs text-secondary privacy-sensitive"><%= t("zakat.calculators.steps.pool_net", amount: zakat_money(pool.net, currency)) %></span>
+          <% end %>
+          <span class="block text-xs <%= pool.above_nisab ? "text-success" : "text-secondary" %>">
+            <%= pool.nisab.nil? ? t("zakat.calculators.steps.nisab_unknown") : (pool.above_nisab ? t("zakat.calculators.steps.above") : t("zakat.calculators.steps.below")) %>
+          </span>
+        <% end %>
+      <% end %>
+    <% end %>
+    <%= render DS::DetailRow.new(label: t("zakat.calculators.steps.rate"), value: number_to_percentage(result.rate * 100, precision: 1)) %>
+  </dl>
+<% end %>

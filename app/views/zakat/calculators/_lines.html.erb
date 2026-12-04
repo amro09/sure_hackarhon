@@ -1,0 +1,22 @@
+<%# locals: (result:) %>
+<% [ [ :assets, result.asset_lines ], [ :debts, result.liability_lines ] ].each do |kind, lines| %>
+  <% next if lines.empty? %>
+  <%= render DS::Section.new(title: t("zakat.calculators.lines.#{kind}"), count: lines.size) do %>
+    <%= render DS::Table.new(rows: lines, inset: true, label: t("zakat.calculators.lines.#{kind}")) do |table| %>
+      <% table.with_column(t("zakat.assets.columns.name")) do |line| %>
+        <p class="text-sm text-primary"><%= line.name %></p>
+        <p class="text-xs text-secondary"><%= t("zakat.categories.#{line.category}") %> · <%= t("zakat.calculators.lines.sources.#{line.source}") %></p>
+      <% end %>
+      <% table.with_column(t("zakat.calculators.lines.value"), numeric: true, class: "privacy-sensitive") { |line| zakat_money(line.value, result.currency) } %>
+      <% table.with_column(t("zakat.calculators.lines.counted_#{kind}"), numeric: true, class: "privacy-sensitive") do |line| %>
+        <span class="<%= line.included ? "text-primary" : "text-subdued" %>"><%= zakat_money(line.zakatable, result.currency) %></span>
+      <% end %>
+      <% table.with_column(t("zakat.calculators.lines.why")) do |line| %>
+        <p class="text-xs text-primary whitespace-normal"><%= zakat_reason(line) %></p>
+        <p class="text-xs text-secondary whitespace-normal">
+          <%= zakat_rule_source(line.rule) %><% if line.approximation %> · <%= t("zakat.calculators.lines.approximation") %><% end %>
+        </p>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

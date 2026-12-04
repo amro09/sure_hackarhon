@@ -16,6 +16,7 @@ module Zakat
   SCHOLAR_CHOICES = {
     "minor_accounts" => %w[exclude include],
     "receivables_expected" => %w[include exclude],
-    "receivables_doubtful" => %w[exclude include]
+    "receivables_doubtful" => %w[exclude include],
+    "trade_goods_valuation" => %w[gold silver]
   }.freeze
 end

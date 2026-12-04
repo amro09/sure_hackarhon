@@ -16,7 +16,7 @@ class Zakat::Dashboard
   end
 
   def prices
-    @prices ||= profile.metal_prices(date: date)
+    result.prices
   end
 
   def nisab_price
@@ -38,8 +38,12 @@ class Zakat::Dashboard
     @collector ||= Zakat::AssetCollector.new(profile, date: date, hawl_start: profile.hawl_start_on)
   end
 
+  def result
+    @result ||= Zakat::Calculator.new(profile, date: date, hawl_start: profile.hawl_start_on, collector: collector).result
+  end
+
   def missing
-    collector.missing
+    result.missing
   end
 
   def hijri_today

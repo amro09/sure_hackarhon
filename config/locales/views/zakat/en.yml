@@ -39,6 +39,9 @@ en:
         options:
           annual: Valued every year
           on_sale: Zakat paid once, after selling
+    metals:
+      gold: Gold
+      silver: Silver
     scholar_choices:
       minor_accounts:
         title: Accounts held for a child (529, UTMA, UGMA, RESP and similar)
@@ -52,6 +55,12 @@ en:
         options:
           include: Count it every year
           exclude: Leave it out until it is repaid
+      trade_goods_valuation:
+        title: Nisab for trade goods and money when gold and silver are tested separately
+        help: Used only when your methodology tests gold and silver separately. Leave it empty to use your Nisab basis.
+        options:
+          gold: Gold Nisab
+          silver: Silver Nisab
       receivables_doubtful:
         title: Money owed to you that may not be repaid
         help: How Zakat applies to money owed to you differs in detail between the schools.
@@ -163,7 +172,44 @@ en:
         save: Save
       update:
         updated: Zakat settings for %{name} saved.
+    rule_sources:
+      rule: "Rulebook: %{title}"
+      constant: "Rulebook: %{title}"
+      user_choice: Your choice
+      scholar_choice: Your choice, on a question the rulebook does not cover
+      app_default: App default, not a ruling; you can change it
+    constants:
+      gold_nisab_grams: Nisab of gold
+      silver_nisab_grams: Nisab of silver
+      rate: Rate
+      hawl: Hawl
     reasons:
+      included_by_you: Counted, you chose to include it.
+      no_price: Not counted yet, today's metal price is missing.
+      cash: Counted in full as money.
+      cash_join_hawl: Counted in full; money acquired during the Hawl joins it under your settings.
+      cash_no_history: Counted in full; there is no balance history to find money acquired during the Hawl.
+      cash_separate_hawl: Only the lowest balance since %{date} is counted; money that arrived later starts its own Hawl under your settings. This is an approximation from your daily balances.
+      acquired_separate_hawl: Not counted this year; it was acquired on %{date}, during the Hawl, and starts its own Hawl under your settings.
+      metal: Counted at its value as gold or silver held as wealth.
+      metal_by_weight: Counted from its weight, purity and today's price.
+      jewelry_exempt: Not counted, jewellery worn for personal use is exempt under your settings.
+      jewelry_zakatable: Counted, jewellery worn for personal use is Zakatable under your settings.
+      gold_investment: Counted as gold, at its market value.
+      market_value: Counted at market value. The rulebook has no rule on shares, funds or crypto; exclude it if your scholar advises.
+      trade_goods: Counted at its value as trade goods, valued every year.
+      trade_waiting_on_sale: Not counted this year; under your settings goods held for a better price pay once, after they are sold.
+      trade_waiting_annual: Counted; under your settings trade goods are valued every year.
+      held_investment_not_covered: Not counted. Property held as an investment is not covered by the rulebook; if your scholar says it counts, add its value as an Investment entry.
+      receivable_included: Counted, as you chose for money owed to you.
+      receivable_excluded: Not counted until repaid, as you chose for money owed to you.
+      awaiting_your_choice: Not counted until you answer this question in Settings.
+      minor_included: Counted, as you chose for accounts held for a child.
+      minor_excluded: Not counted, as you chose for accounts held for a child.
+      needs_confirmation: Not counted until you choose Include or Exclude for this retirement or restricted account.
+      personal_use: Not counted, held for personal use. App default; set it to Include if your scholar advises.
+      rental_investment_choice: Not counted until you choose Include or Exclude; rental and investment property is not covered by the rulebook.
+      not_classified: Not counted until you say what it is held for.
       not_your_share: Not counted, you have not claimed a share of this account.
       excluded_by_you: Not counted, you chose to exclude it.
       no_rate: Not counted, there is no exchange rate to your Zakat currency yet.
@@ -173,6 +219,48 @@ en:
       debt_due_unknown: Not deducted, the amount due this year is unknown.
       debt_due_from_schedule: The amount due this year, estimated from twelve scheduled payments.
       debt_due_from_you: The amount due this year, as you entered it.
+    calculators:
+      show:
+        title: Zakat calculation
+        subtitle: Every line, what decided it, and the steps to the amount due.
+      steps:
+        title: Steps
+        as_of: As of %{date}
+        estimated_due: Estimated Zakat
+        due_unknown: The amount cannot be estimated until the missing information is provided.
+        incomplete: Some wealth is not counted yet; see the list above.
+        total_assets: Zakatable assets
+        deductions: Debts deducted
+        net: Net Zakatable wealth
+        nisab:
+          combined: Nisab (%{basis})
+          money: Nisab for money and trade goods (%{basis})
+          gold: Nisab for gold
+          silver: Nisab for silver
+        nisab_detail: "%{grams} g · %{source}"
+        pool_net: "Net in this group: %{amount}"
+        nisab_unknown: Nisab unknown
+        above: At or above Nisab
+        below: Below Nisab, nothing due
+        rate: Rate
+      lines:
+        assets: Assets
+        debts: Debts
+        value: Value
+        counted_assets: Counted
+        counted_debts: Deducted
+        why: Why
+        approximation: approximation
+        sources:
+          automatic: From your accounts
+          manual: Added by you
+          simulation: Hypothetical
+      rules:
+        title: Your rules and their references
+        held_by: "Held by: %{holders}"
+        details: Positions and references
+        no_school: no school (contemporary opinion)
+        constants: Fixed values
     manual_assets:
       new:
         title: Add to your Zakat
@@ -240,11 +328,14 @@ en:
         differ by a day or two from moon sighting or the Umm al-Qura calendar.
       setup_first: Choose your Zakat settings first.
       no_date: no date
+      unknown: Unknown
+      references: References
       not_covered: Not covered by the rulebook; decide with your scholar.
       nav:
         label: Zakat sections
         dashboard: Dashboard
         assets: Assets
+        calculator: Calculation
         settings: Settings
       price_source:
         live: "%{provider} · %{pair} · %{date}"
@@ -265,6 +356,15 @@ en:
     dashboard:
       overview:
         label: Zakat overview
+        totals: Your Zakat figures
+        figures:
+          assets: Zakatable assets
+          liabilities: Debts deducted
+          net: Net Zakatable wealth
+          due: Estimated Zakat
+        above_nisab: At or above Nisab
+        below_nisab: Below Nisab, or not yet known
+        see_calculation: See the full calculation
         nisab: Current Nisab (%{basis})
         nisab_missing: Price missing
         nisab_grams: "%{grams} g"
