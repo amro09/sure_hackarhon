@@ -25,6 +25,7 @@ en:
         intent: Held for
         ownership_ratio: Your share
         due_within_year_amount: Due within the coming year
+        currently_due_amount: Already due and unpaid now
       zakat/manual_asset:
         name: Name
         kind: Type
@@ -35,6 +36,7 @@ en:
         usage: Held for
         collectability: Expected to be repaid
         due_within_year_amount: Due within the coming year
+        currently_due_amount: Already due and unpaid now
         acquired_on: Acquired on
         valued_on: Valued on
         note: Note

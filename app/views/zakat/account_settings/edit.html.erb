@@ -32,6 +32,19 @@
         <%= f.number_field :due_within_year_amount, min: 0, step: "0.01", label: t(".due_within_year", currency: account.currency), help_text: t(".due_within_year_help") %>
       <% end %>
 
+      <% if account.classification == "liability" %>
+        <div class="space-y-1">
+          <%= f.number_field :currently_due_amount, min: 0, step: "0.01", label: t(".currently_due", currency: account.currency), help_text: t(".currently_due_help") %>
+          <% suggestion, source = Zakat::AssetCollector.currently_due_suggestion(account) %>
+          <% if suggestion %>
+            <p class="text-xs text-secondary">
+              <%= t(".currently_due_suggestion", source: t(".currently_due_sources.#{source}")) %>
+              <span class="privacy-sensitive"><%= format_money(Money.new(suggestion, account.currency)) %></span>
+            </p>
+          <% end %>
+        </div>
+      <% end %>
+
       <div class="flex justify-end gap-2">
         <%= render DS::Button.new(text: t(".cancel"), variant: :secondary, data: { action: "DS--dialog#close" }) %>
         <%= render DS::Button.new(text: t(".save"), type: :submit) %>

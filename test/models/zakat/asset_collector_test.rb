@@ -104,6 +104,31 @@ class Zakat::AssetCollectorTest < ActiveSupport::TestCase
     assert item.liability?
   end
 
+  test "what is due now comes only from the member; the loan's instalment is a suggestion" do
+    loan = accounts(:loan)
+    item = item_for(Zakat::AssetCollector.new(@admin_profile, date: @date), loan)
+    payment = loan.accountable.monthly_payment
+
+    assert_nil item.currently_due
+    if payment&.amount&.positive?
+      assert_equal :loan_instalment, item.currently_due_suggestion_source
+      assert_equal [ payment.amount, loan.balance.to_d.abs ].min, item.currently_due_suggestion.amount
+    end
+
+    @admin_profile.account_settings.create!(account: loan, currently_due_amount: 0)
+    item = item_for(Zakat::AssetCollector.new(@admin_profile.reload, date: @date), loan)
+    assert_equal BigDecimal(0), item.currently_due, "a confirmed zero is kept, not treated as blank"
+  end
+
+  test "a card's suggestion is its current balance when it has no statement day" do
+    card = accounts(:credit_card)
+    card.accountable.update!(statement_close_day: nil)
+
+    suggestion, source = Zakat::AssetCollector.currently_due_suggestion(card, date: @date)
+    assert_equal :card_balance, source
+    assert_equal card.balance.to_d.abs, suggestion
+  end
+
   test "a cash account's Hawl floor is its lowest balance since the Hawl began" do
     account = accounts(:depository)
     account.balances.delete_all

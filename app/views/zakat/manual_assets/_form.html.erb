@@ -43,6 +43,11 @@
           help_text: t("zakat.manual_assets.form.due_within_year_help") %>
   </div>
 
+  <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:currently_due_amount) %>">
+    <%= f.number_field :currently_due_amount, min: 0, step: "0.01", label: t("zakat.manual_assets.form.currently_due"),
+          help_text: t("zakat.manual_assets.form.currently_due_help") %>
+  </div>
+
   <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:acquired_on) %>">
     <%= f.date_field :acquired_on, label: t("zakat.manual_assets.form.acquired_on"), help_text: t("zakat.manual_assets.form.acquired_on_help") %>
   </div>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_081000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3181,9 +3181,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_080000) do
     t.decimal "due_within_year_amount", precision: 19, scale: 4
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "currently_due_amount", precision: 19, scale: 4
     t.index ["account_id"], name: "index_zakat_account_settings_on_account_id"
     t.index ["profile_id", "account_id"], name: "index_zakat_account_settings_on_profile_id_and_account_id", unique: true
     t.index ["profile_id"], name: "index_zakat_account_settings_on_profile_id"
+    t.check_constraint "currently_due_amount IS NULL OR currently_due_amount >= 0::numeric", name: "chk_zakat_account_settings_currently_due"
     t.check_constraint "due_within_year_amount IS NULL OR due_within_year_amount >= 0::numeric", name: "chk_zakat_account_settings_due_within_year"
     t.check_constraint "intent IS NULL OR (intent::text = ANY (ARRAY['personal_use'::character varying, 'trade'::character varying, 'trade_waiting'::character varying, 'rental'::character varying, 'investment'::character varying]::text[]))", name: "chk_zakat_account_settings_intent"
     t.check_constraint "ownership_ratio IS NULL OR ownership_ratio >= 0::numeric AND ownership_ratio <= 1::numeric", name: "chk_zakat_account_settings_ownership_ratio"
@@ -3237,11 +3239,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_080000) do
     t.text "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "currently_due_amount", precision: 19, scale: 4
     t.index ["profile_id"], name: "index_zakat_manual_assets_on_profile_id"
     t.check_constraint "amount IS NOT NULL OR weight_grams IS NOT NULL", name: "chk_zakat_manual_assets_amount_or_weight"
     t.check_constraint "amount IS NULL OR amount >= 0::numeric", name: "chk_zakat_manual_assets_amount"
     t.check_constraint "char_length(name::text) <= 255", name: "chk_zakat_manual_assets_name_length"
     t.check_constraint "collectability IS NULL OR (collectability::text = ANY (ARRAY['expected'::character varying, 'doubtful'::character varying]::text[]))", name: "chk_zakat_manual_assets_collectability"
+    t.check_constraint "currently_due_amount IS NULL OR currently_due_amount >= 0::numeric", name: "chk_zakat_manual_assets_currently_due"
     t.check_constraint "due_within_year_amount IS NULL OR due_within_year_amount >= 0::numeric", name: "chk_zakat_manual_assets_due_within_year"
     t.check_constraint "kind::text = ANY (ARRAY['cash'::character varying, 'gold'::character varying, 'silver'::character varying, 'stocks'::character varying, 'investment'::character varying, 'business_inventory'::character varying, 'commercial_real_estate'::character varying, 'receivable'::character varying, 'other_asset'::character varying, 'short_term_debt'::character varying, 'long_term_debt'::character varying]::text[])", name: "chk_zakat_manual_assets_kind"
     t.check_constraint "purity IS NULL OR purity > 0::numeric AND purity <= 1::numeric", name: "chk_zakat_manual_assets_purity"

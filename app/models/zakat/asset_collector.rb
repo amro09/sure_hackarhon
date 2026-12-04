@@ -25,7 +25,8 @@ class Zakat::AssetCollector
   Item = Struct.new(
     :key, :source, :name, :category, :side, :value, :original, :share,
     :weight_grams, :purity, :usage, :intent, :treatment, :collectability,
-    :due_within_year, :due_within_year_source, :acquired_on, :hawl_floor, :hawl_floor_source,
+    :due_within_year, :due_within_year_source, :currently_due, :currently_due_suggestion, :currently_due_suggestion_source,
+    :acquired_on, :hawl_floor, :hawl_floor_source,
     :account_id, :manual_asset_id, :accountable_type, :subtype,
     keyword_init: true
   ) do
@@ -40,6 +41,29 @@ class Zakat::AssetCollector
   end
 
   MissingInfo = Data.define(:key, :item_key, :name, :blocking)
+
+  # A suggested figure for what is due now on a debt account, in the
+  # account's currency, with where it came from; nil when there is none.
+  # Only ever shown as a suggestion: the member confirms the amount.
+  def self.currently_due_suggestion(account, date: Date.current)
+    case account.accountable_type
+    when "Loan"
+      payment = account.accountable.monthly_payment
+      [ [ payment.amount, account.balance.to_d.abs ].min, :loan_instalment ] if payment&.amount&.positive?
+    when "CreditCard"
+      statement = card_statement_balance(account, date)
+      statement ? [ statement, :card_statement ] : [ account.balance.to_d.abs, :card_balance ]
+    end
+  end
+
+  def self.card_statement_balance(account, date)
+    close_day = account.accountable.try(:statement_close_day)
+    return if close_day.nil?
+
+    month = date.day >= close_day ? date : date.prev_month
+    closed_on = Date.new(month.year, month.month, [ close_day, month.end_of_month.day ].min)
+    account.balances.where(currency: account.currency, date: ..closed_on).order(date: :desc).limit(1).pick(:end_balance)&.to_d&.abs
+  end
 
   def self.category_for(account)
     subtype = account.subtype.to_s
@@ -169,6 +193,7 @@ class Zakat::AssetCollector
           subtype: account.subtype
         )
         add_due_within_year(item, account, setting, share) if account.accountable_type == "Loan"
+        add_currently_due(item, account, setting) if item.liability?
         add_hawl_floor(item, account, share) if item.category == :cash
         item
       end
@@ -192,6 +217,7 @@ class Zakat::AssetCollector
           collectability: asset.collectability,
           due_within_year: asset.due_within_year_amount && convert(Money.new(asset.due_within_year_amount, asset.currency)),
           due_within_year_source: asset.due_within_year_amount ? :user : nil,
+          currently_due: asset.currently_due_amount && convert(Money.new(asset.currently_due_amount, asset.currency)),
           acquired_on: asset.acquired_on,
           manual_asset_id: asset.id
         )
@@ -213,6 +239,22 @@ class Zakat::AssetCollector
         item.due_within_year = convert(Money.new(yearly, account.currency))
         item.due_within_year_source = :schedule
       end
+    end
+
+    # What is already due and unpaid on a debt, only as the member confirms
+    # it. A suggestion is shown beside the field but never used on its own:
+    # a loan's current instalment, or a card's balance at its last statement
+    # (its current balance when no statement day or balance row exists).
+    def add_currently_due(item, account, setting)
+      if setting&.currently_due_amount.present?
+        item.currently_due = convert(Money.new(setting.currently_due_amount, account.currency))
+      end
+
+      suggestion, source = self.class.currently_due_suggestion(account, date: date)
+      return if suggestion.nil?
+
+      item.currently_due_suggestion = Money.new(suggestion, account.currency)
+      item.currently_due_suggestion_source = source
     end
 
     # The lowest balance a cash account held since the Hawl began, scaled by

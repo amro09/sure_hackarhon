@@ -45,7 +45,7 @@ class Zakat::ManualAssetsController < ApplicationController
     def manual_asset_params
       params.require(:zakat_manual_asset).permit(
         :name, :kind, :amount, :currency, :weight_grams, :purity, :usage, :collectability,
-        :due_within_year_amount, :acquired_on, :valued_on, :note
+        :due_within_year_amount, :currently_due_amount, :acquired_on, :valued_on, :note
       )
     end
 end

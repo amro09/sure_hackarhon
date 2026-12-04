@@ -51,7 +51,7 @@ class Api::V1::Zakat::ManualAssetsController < Api::V1::Zakat::BaseController
     def manual_asset_params
       params.require(:manual_asset).permit(
         :name, :kind, :amount, :currency, :weight_grams, :purity, :usage, :collectability,
-        :due_within_year_amount, :acquired_on, :valued_on, :note
+        :due_within_year_amount, :currently_due_amount, :acquired_on, :valued_on, :note
       )
     end
 
@@ -68,6 +68,7 @@ class Api::V1::Zakat::ManualAssetsController < Api::V1::Zakat::BaseController
         usage: asset.usage,
         collectability: asset.collectability,
         due_within_year_amount: decimal(asset.due_within_year_amount),
+        currently_due_amount: decimal(asset.currently_due_amount),
         acquired_on: asset.acquired_on,
         valued_on: asset.valued_on,
         note: asset.note,

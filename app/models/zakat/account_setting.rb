@@ -17,6 +17,7 @@ class Zakat::AccountSetting < ApplicationRecord
   validates :intent, inclusion: { in: INTENTS }, allow_nil: true
   validates :ownership_ratio, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 1 }, allow_nil: true
   validates :due_within_year_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :currently_due_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :account_id, uniqueness: { scope: :profile_id }
   validate :account_accessible_to_member
   validate :shares_within_limit

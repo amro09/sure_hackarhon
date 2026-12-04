@@ -28,8 +28,9 @@ class Zakat::AccountSettingsController < ApplicationController
     end
 
     def setting_params
-      permitted = params.require(:zakat_account_setting).permit(:treatment, :intent, :ownership_percent, :due_within_year_amount)
+      permitted = params.require(:zakat_account_setting).permit(:treatment, :intent, :ownership_percent, :due_within_year_amount, :currently_due_amount)
       permitted[:due_within_year_amount] = permitted[:due_within_year_amount].presence
+      permitted[:currently_due_amount] = permitted[:currently_due_amount].presence if permitted.key?(:currently_due_amount)
       permitted
     end
 end

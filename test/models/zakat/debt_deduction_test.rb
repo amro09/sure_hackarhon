@@ -60,6 +60,33 @@ class Zakat::DebtDeductionTest < ActiveSupport::TestCase
     assert_equal [ :no_rate, :not_your_share ], deduction.lines.map(&:reason)
   end
 
+  test "currently due deducts only what the member confirms is due now" do
+    items = [
+      debt("Mortgage", :long_term_debt, 100_000, due: 12_000, due_source: :schedule).tap { |item| item.currently_due = BigDecimal(500) },
+      debt("Card", :short_term_debt, 2_000).tap { |item| item.currently_due = BigDecimal(2_000) },
+      debt("Car loan", :long_term_debt, 9_000).tap { |item| item.currently_due_suggestion = Money.new(300, "USD") }
+    ]
+    deduction = Zakat::DebtDeduction.new(items: items, rule: "currently_due")
+
+    # The mortgage's yearly schedule and the car loan's suggestion are never used.
+    assert_equal BigDecimal(2_500), deduction.total
+    assert_equal :debt_currently_due, deduction.lines.first.reason
+    car = deduction.lines.last
+    assert_equal [ 0, false, :debt_currently_due_unknown ], [ car.zakatable, car.included, car.reason ]
+    assert_equal [ [ :currently_due, "Car loan", true ] ], deduction.missing.map { |info| [ info.key, info.name, info.blocking ] }
+  end
+
+  test "a confirmed zero due now is a real zero, and never more than the debt" do
+    items = [
+      debt("Paid card", :short_term_debt, 800).tap { |item| item.currently_due = BigDecimal(0) },
+      debt("Small loan", :long_term_debt, 300).tap { |item| item.currently_due = BigDecimal(1_000) }
+    ]
+    deduction = Zakat::DebtDeduction.new(items: items, rule: "currently_due")
+
+    assert_equal BigDecimal(300), deduction.total
+    assert_empty deduction.missing
+  end
+
   test "assets are ignored" do
     asset = Item.new(key: "manual:cash", source: :manual, name: "Cash", category: :cash, side: :asset, value: BigDecimal(5), share: 1, treatment: "auto")
 

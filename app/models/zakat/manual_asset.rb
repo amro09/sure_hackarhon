@@ -17,6 +17,7 @@ class Zakat::ManualAsset < ApplicationRecord
     usage: METAL_KINDS + %w[business_inventory commercial_real_estate other_asset],
     collectability: %w[receivable],
     due_within_year_amount: %w[long_term_debt],
+    currently_due_amount: LIABILITY_KINDS,
     acquired_on: %w[cash gold silver stocks investment]
   }.freeze
 
@@ -32,6 +33,7 @@ class Zakat::ManualAsset < ApplicationRecord
   validates :usage, inclusion: { in: USAGES }, allow_nil: true
   validates :collectability, inclusion: { in: COLLECTABILITIES }, allow_nil: true
   validates :due_within_year_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :currently_due_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :metal_has_amount_or_weight
   validate :personal_jewelry_only_for_metals
   validate :currency_is_known

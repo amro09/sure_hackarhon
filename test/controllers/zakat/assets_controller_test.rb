@@ -50,6 +50,23 @@ class Zakat::AssetsControllerTest < ActionDispatch::IntegrationTest
     assert_equal BigDecimal("0.4"), @member_profile.account_settings.find_by(account: accounts(:depository)).ownership_ratio
   end
 
+  test "the owner confirms what is due now on a card, with the suggestion shown but not applied" do
+    zakat_profiles(:admin).update!(methodology: "palestine")
+    sign_in @admin
+
+    get edit_zakat_account_setting_url(accounts(:credit_card))
+    assert_response :success
+    assert_match I18n.t("zakat.account_settings.edit.currently_due", currency: accounts(:credit_card).currency), response.body
+    assert_nil zakat_profiles(:admin).account_settings.find_by(account: accounts(:credit_card))
+
+    get zakat_assets_url
+    assert_match I18n.t("zakat.assets.debts.currently_due"), response.body
+
+    patch zakat_account_setting_url(accounts(:credit_card)), params: { zakat_account_setting: { treatment: "auto", currently_due_amount: "250" } }
+    assert_redirected_to zakat_assets_path
+    assert_equal BigDecimal(250), zakat_profiles(:admin).account_settings.find_by!(account: accounts(:credit_card)).currently_due_amount
+  end
+
   test "claims above 100% are refused" do
     zakat_profiles(:admin).account_settings.create!(account: accounts(:depository), ownership_ratio: 0.8)
     sign_in @member

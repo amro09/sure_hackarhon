@@ -23,9 +23,19 @@
       <% table.with_column(t("zakat.assets.columns.value"), numeric: true, class: "privacy-sensitive") do |line| %>
         <%= line.value.nil? ? t("zakat.assets.unconvertible", currency: items_by_key[line.item_key].original.currency.iso_code) : format_money(Money.new(line.value, zakat_profile.currency)) %>
       <% end %>
-      <% table.with_column(t("zakat.assets.debts.due_within_year"), numeric: true, class: "privacy-sensitive") do |line| %>
-        <% due = items_by_key[line.item_key].due_within_year %>
-        <%= line.category == :long_term_debt ? (due ? format_money(Money.new(due, zakat_profile.currency)) : t("zakat.assets.debts.unknown")) : t("zakat.assets.debts.all_of_it") %>
+      <% if rule == "currently_due" %>
+        <% table.with_column(t("zakat.assets.debts.currently_due"), numeric: true, class: "privacy-sensitive") do |line| %>
+          <% item = items_by_key[line.item_key] %>
+          <%= item.currently_due ? format_money(Money.new(item.currently_due, zakat_profile.currency)) : t("zakat.assets.debts.unknown") %>
+          <% if item.currently_due.nil? && item.currently_due_suggestion %>
+            <p class="text-xs text-secondary font-normal whitespace-normal"><%= t("zakat.assets.debts.suggestion", amount: format_money(item.currently_due_suggestion), source: t("zakat.account_settings.edit.currently_due_sources.#{item.currently_due_suggestion_source}")) %></p>
+          <% end %>
+        <% end %>
+      <% else %>
+        <% table.with_column(t("zakat.assets.debts.due_within_year"), numeric: true, class: "privacy-sensitive") do |line| %>
+          <% due = items_by_key[line.item_key].due_within_year %>
+          <%= line.category == :long_term_debt ? (due ? format_money(Money.new(due, zakat_profile.currency)) : t("zakat.assets.debts.unknown")) : t("zakat.assets.debts.all_of_it") %>
+        <% end %>
       <% end %>
       <% table.with_column(t("zakat.assets.debts.deducted"), numeric: true, class: "privacy-sensitive") do |line| %>
         <%= format_money(Money.new(line.zakatable, zakat_profile.currency)) %>

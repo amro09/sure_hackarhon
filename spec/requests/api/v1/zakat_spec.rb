@@ -248,6 +248,7 @@ RSpec.describe 'API V1 Zakat', type: :request do
               usage: { type: :string, description: 'investment, personal_jewelry (metals only), trade or trade_waiting' },
               collectability: { type: :string, description: 'Receivables only: expected or doubtful' },
               due_within_year_amount: { type: :number, description: 'Long-term debts only' },
+              currently_due_amount: { type: :number, description: 'Debts only: amount already due and unpaid now' },
               acquired_on: { type: :string, format: :date },
               valued_on: { type: :string, format: :date },
               note: { type: :string }
