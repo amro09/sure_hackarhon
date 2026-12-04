@@ -113,6 +113,30 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     assert Category.exists?(@other_category.id)
   end
 
+  test "destructive reset clears Zakat records and keeps each member's Zakat settings" do
+    profile = zakat_profiles(:admin)
+    profile.manual_assets.create!(name: "Cash at home", kind: "cash", amount: 100, currency: "USD")
+    profile.account_settings.create!(account: @family.accounts.first, treatment: "include")
+    calculation = profile.calculations.create!(
+      hawl_start_on: Date.new(2025, 3, 1), hawl_end_on: Date.new(2026, 2, 18), hijri_label: "1 Ramadan 1447 AH",
+      methodology: "hanafi", rulebook_version: 1, nisab_basis: "gold", gold_price_per_gram: 100,
+      silver_price_per_gram: 1, price_source: "live", prices_on: Date.new(2026, 2, 18), nisab_amount: 8500,
+      total_assets: 20_000, total_deductions: 0, net_wealth: 20_000, rate: 0.025, zakat_due: 500, currency: "USD"
+    )
+    profile.payments.create!(calculation: calculation, amount: 50, currency: "USD", paid_on: Date.new(2026, 3, 1))
+
+    dry_run = Family::FinancialDataReset.new(user: @user).call
+    assert_equal 1, dry_run.before_counts[:zakat_manual_assets]
+    assert_equal 1, dry_run.before_counts[:zakat_account_settings]
+    assert_equal 1, dry_run.before_counts[:zakat_calculations]
+    assert_equal 1, dry_run.before_counts[:zakat_payments]
+
+    result = Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
+
+    assert_equal 0, result.after_counts.slice(:zakat_manual_assets, :zakat_account_settings, :zakat_calculations, :zakat_payments).values.sum
+    assert Zakat::Profile.exists?(profile.id)
+  end
+
   test "destructive reset revokes provider item and clears provider account attachments" do
     account = @other_family.accounts.create!(
       name: "Provider Reset Checking",
