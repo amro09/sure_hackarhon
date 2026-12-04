@@ -103,6 +103,7 @@ en:
         collectability: "%{name}: say whether you expect it to be repaid."
         receivable_choice: "%{name}: choose in Settings how money owed to you counts."
         purity: "%{name}: purity not given, counted as pure (24k) metal."
+        due_within_year: "%{name}: enter how much falls due within the coming year."
         inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
     assets:
       index:
@@ -132,6 +133,17 @@ en:
       by_weight: "%{grams} g, valued at today's price"
       delete: Delete
       delete_named: Delete %{name}
+      debts:
+        title: Debts
+        add: Add a debt
+        rule: "Your settings: %{rule} (%{holders})."
+        change_rule: Change in Settings
+        automatic: From your accounts
+        manual: Added by you
+        due_within_year: Due this year
+        unknown: Unknown
+        all_of_it: All of it
+        deducted: Deducted
       manual:
         empty: Nothing added yet.
     account_settings:
@@ -151,6 +163,16 @@ en:
         save: Save
       update:
         updated: Zakat settings for %{name} saved.
+    reasons:
+      not_your_share: Not counted, you have not claimed a share of this account.
+      excluded_by_you: Not counted, you chose to exclude it.
+      no_rate: Not counted, there is no exchange rate to your Zakat currency yet.
+      debt_not_deducted: Not deducted, your settings do not deduct debts.
+      debt_deducted_in_full: Deducted in full, your settings deduct all debts.
+      debt_short_term: Deducted in full as a short-term debt.
+      debt_due_unknown: Not deducted, the amount due this year is unknown.
+      debt_due_from_schedule: The amount due this year, estimated from twelve scheduled payments.
+      debt_due_from_you: The amount due this year, as you entered it.
     manual_assets:
       new:
         title: Add to your Zakat

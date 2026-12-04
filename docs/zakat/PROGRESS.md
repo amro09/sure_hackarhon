@@ -10,8 +10,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | Baseline test run | done | (no commit) |
 | 1. Foundation | done | 07e2ce87a |
 | 2. Automatic financial data integration | done | 7b727ab34 |
-| 3. Asset management | done | see git log |
-| 4. Liabilities and debt management | not started | |
+| 3. Asset management | done | 01de8c1ef |
+| 4. Liabilities and debt management | done | see git log |
 | 5. Calculation engine + breakdown | not started | |
 | 6. Live Nisab and market valuation | not started | |
 | 7. Hijri calendar and Hawl tracking | not started | |
@@ -120,6 +120,23 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
 - Tests: `manual_assets_controller_test.rb` (every kind, by weight, clearing,
   errors, edit/delete, another member gets 404 and never sees your entries),
   `manual_asset_test.rb`. Zakat suite: 69 runs, 0 failures.
+
+### 4. Liabilities and debt management
+- `Zakat::DebtDeduction` applies the rulebook's `debt_deduction` rule (full,
+  none, or the contemporary "due within the year") to account debts (credit
+  cards and other liabilities as short-term, loans as long-term) and manual
+  debts, producing `Zakat::BreakdownLine`s with the rule and a reason, and
+  listing long-term debts whose amount due this year is unknown.
+- Assets page: a Debts section (account and manual debts, value, amount due
+  this year, amount deducted with its reason, the member's current rule with
+  the schools that hold it, link to change it). "Add a debt" uses the manual
+  entry form.
+- The rule is configurable through the Custom methodology (any option the
+  rulebook lists; "due within the year" is labelled contemporary).
+- Tests: `debt_deduction_test.rb` (all three rules, unknown amounts, cap,
+  excluded/unconvertible/unclaimed debts) and a controller test for adding
+  debts and seeing the deduction change with the rule. Zakat suite: 76 runs,
+  0 failures.
 
 ## Blocked
 

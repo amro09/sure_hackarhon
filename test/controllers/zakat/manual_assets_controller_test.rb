@@ -103,4 +103,24 @@ class Zakat::ManualAssetsControllerTest < ActionDispatch::IntegrationTest
     assert_match "Loan to my brother", response.body
     assert_match I18n.t("zakat.missing.keys.collectability", name: "Loan to my brother"), response.body
   end
+
+  test "adds short- and long-term debts and shows what is deducted under the member's rule" do
+    sign_in @admin
+
+    post zakat_manual_assets_url, params: { zakat_manual_asset: { name: "Owed to a friend", kind: "short_term_debt", amount: "400", currency: "USD" } }
+    post zakat_manual_assets_url, params: { zakat_manual_asset: { name: "Family loan", kind: "long_term_debt", amount: "6000", due_within_year_amount: "1200", currency: "USD" } }
+
+    assert_equal 2, @profile.manual_assets.liabilities.count
+    assert_equal BigDecimal(1200), @profile.manual_assets.find_by!(name: "Family loan").due_within_year_amount
+
+    get zakat_assets_url
+    assert_response :success
+    assert_match "Family loan", response.body
+    assert_match I18n.t("zakat.reasons.debt_deducted_in_full"), response.body
+
+    @profile.update!(methodology: "custom", custom_base_methodology: "hanafi", rule_overrides: { "debt_deduction" => "due_within_year" })
+    get zakat_assets_url
+    assert_match I18n.t("zakat.reasons.debt_due_from_you"), response.body
+    assert_match I18n.t("zakat.rules.contemporary"), response.body
+  end
 end

@@ -80,4 +80,8 @@ module ZakatHelper
       format_money(Money.new(item.value, zakat_profile.currency))
     end
   end
+
+  def zakat_reason(line)
+    t("zakat.reasons.#{line.reason}", **line.reason_params.to_h.symbolize_keys)
+  end
 end

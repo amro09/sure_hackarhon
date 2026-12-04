@@ -1,0 +1,48 @@
+<%# locals: (deduction:, items:, rule:) %>
+<% items_by_key = items.index_by(&:key) %>
+<%= render DS::Section.new(title: t("zakat.assets.debts.title"), count: deduction.lines.size) do |section| %>
+  <% section.with_aside do %>
+    <%= render DS::Link.new(text: t("zakat.assets.debts.add"), href: new_zakat_manual_asset_path(kind: "short_term_debt"), variant: "secondary", size: "sm", icon: "plus", frame: :modal) %>
+  <% end %>
+
+  <div class="px-4 py-3 text-xs text-secondary space-y-1">
+    <p>
+      <%= t("zakat.assets.debts.rule", rule: zakat_rule_option_label("debt_deduction", rule), holders: zakat_option_holders(zakat_profile.rulebook, "debt_deduction", rule)) %>
+      <%= link_to t("zakat.assets.debts.change_rule"), edit_zakat_profile_path, class: "text-link underline underline-offset-2" %>
+    </p>
+  </div>
+
+  <% if deduction.lines.empty? %>
+    <p class="text-sm text-secondary p-4"><%= t("zakat.assets.manual.empty") %></p>
+  <% else %>
+    <%= render DS::Table.new(rows: deduction.lines, inset: true, label: t("zakat.assets.debts.title")) do |table| %>
+      <% table.with_column(t("zakat.assets.columns.name")) do |line| %>
+        <p class="text-sm text-primary"><%= line.name %></p>
+        <p class="text-xs text-secondary"><%= t("zakat.categories.#{line.category}") %> · <%= t("zakat.assets.debts.#{line.source}") %></p>
+      <% end %>
+      <% table.with_column(t("zakat.assets.columns.value"), numeric: true, class: "privacy-sensitive") do |line| %>
+        <%= line.value.nil? ? t("zakat.assets.unconvertible", currency: items_by_key[line.item_key].original.currency.iso_code) : format_money(Money.new(line.value, zakat_profile.currency)) %>
+      <% end %>
+      <% table.with_column(t("zakat.assets.debts.due_within_year"), numeric: true, class: "privacy-sensitive") do |line| %>
+        <% due = items_by_key[line.item_key].due_within_year %>
+        <%= line.category == :long_term_debt ? (due ? format_money(Money.new(due, zakat_profile.currency)) : t("zakat.assets.debts.unknown")) : t("zakat.assets.debts.all_of_it") %>
+      <% end %>
+      <% table.with_column(t("zakat.assets.debts.deducted"), numeric: true, class: "privacy-sensitive") do |line| %>
+        <%= format_money(Money.new(line.zakatable, zakat_profile.currency)) %>
+        <p class="text-xs text-secondary font-normal whitespace-normal"><%= zakat_reason(line) %></p>
+      <% end %>
+      <% table.with_column(t("zakat.assets.columns.actions"), align: :right) do |line| %>
+        <% item = items_by_key[line.item_key] %>
+        <% if item.manual? %>
+          <div class="flex justify-end gap-1">
+            <%= render DS::Link.new(text: t("zakat.assets.edit"), href: edit_zakat_manual_asset_path(item.manual_asset_id), variant: "ghost", size: "sm", frame: :modal, aria: { label: t("zakat.assets.edit_named", name: item.name) }) %>
+            <%= render DS::Button.new(text: t("zakat.assets.delete"), href: zakat_manual_asset_path(item.manual_asset_id), method: :delete, variant: "ghost", size: "sm",
+                  confirm: CustomConfirm.for_resource_deletion(item.name), aria: { label: t("zakat.assets.delete_named", name: item.name) }) %>
+          </div>
+        <% else %>
+          <%= render DS::Link.new(text: t("zakat.assets.edit"), href: edit_zakat_account_setting_path(item.account_id), variant: "ghost", size: "sm", frame: :modal, aria: { label: t("zakat.assets.edit_named", name: item.name) }) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
