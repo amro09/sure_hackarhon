@@ -1,0 +1,35 @@
+<% content_for :title, t(".title") %>
+
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle") %>
+
+  <% if @calculations.any? %>
+    <div class="flex justify-end">
+      <%= render DS::Link.new(text: t(".export_csv"), href: zakat_calculations_path(format: :csv), variant: "secondary", icon: "download", data: { turbo: false }) %>
+    </div>
+
+    <%= render DS::Section.new(title: t(".records"), count: @calculations.size) do %>
+      <%= render DS::Table.new(rows: @calculations, label: t(".records")) do |table| %>
+        <% table.with_column(t(".hawl")) do |calculation| %>
+          <%= link_to calculation.hijri_label, zakat_calculation_path(calculation), class: "text-sm text-primary font-medium underline underline-offset-2" %>
+          <p class="text-xs text-secondary"><%= format_date(calculation.hawl_start_on) %> – <%= format_date(calculation.hawl_end_on) %></p>
+        <% end %>
+        <% table.with_column(t(".methodology")) { |calculation| t("zakat.methodologies.#{calculation.methodology}") } %>
+        <% table.with_column(t(".net_wealth"), numeric: true, class: "privacy-sensitive") { |calculation| format_money(calculation.net_wealth_money) } %>
+        <% table.with_column(t(".zakat_due"), numeric: true, class: "privacy-sensitive") { |calculation| format_money(calculation.zakat_due_money) } %>
+        <% table.with_column(t(".paid"), numeric: true, class: "privacy-sensitive") { |calculation| format_money(calculation.paid_money) } %>
+        <% table.with_column(t(".remaining"), numeric: true, class: "privacy-sensitive") { |calculation| format_money(calculation.remaining_money) } %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render DS::Card.new do %>
+      <%= render DS::EmptyState.new(icon: "history", title: t(".empty_title"), description: t(".empty_body")) do |empty| %>
+        <% empty.with_action do %>
+          <%= render DS::Link.new(text: t(".open_calculation"), href: zakat_calculator_path, variant: "primary") %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render "zakat/shared/disclaimer" %>
+</div>

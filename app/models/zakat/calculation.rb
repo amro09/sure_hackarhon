@@ -42,6 +42,35 @@ class Zakat::Calculation < ApplicationRecord
     profile.calculations.where(hawl_end_on: ...hawl_end_on).latest_first.first
   end
 
+  CHOICE_RULES = %w[user_choice scholar_choice app_default].freeze
+
+  # The breakdown lines as they were saved.
+  def lines
+    @lines ||= Array(breakdown).map do |line|
+      line = line.to_h.symbolize_keys
+      Zakat::BreakdownLine.new(
+        item_key: line[:item_key], source: line[:source].to_s.to_sym, name: line[:name], category: line[:category].to_s.to_sym,
+        side: line[:side].to_s.to_sym, value: line[:value] && BigDecimal(line[:value].to_s),
+        zakatable: line[:zakatable] && BigDecimal(line[:zakatable].to_s), included: line[:included],
+        rule: line[:rule].to_s.in?(CHOICE_RULES) ? line[:rule].to_sym : line[:rule].to_s,
+        reason: line[:reason].to_s, reason_params: line[:reason_params].to_h, pool: line[:pool]&.to_sym,
+        approximation: line[:approximation] == true
+      )
+    end
+  end
+
+  def asset_lines = lines.select(&:asset?)
+  def liability_lines = lines.select(&:liability?)
+
+  # The saved steps without the price snapshot, which #saved_prices reads.
+  def calculation_steps
+    Array(steps).reject { |step| step["key"] == "prices" }
+  end
+
+  def saved_prices
+    Array(steps).find { |step| step["key"] == "prices" }&.dig("prices") || {}
+  end
+
   private
     def hawl_end_after_start
       return unless hawl_start_on && hawl_end_on

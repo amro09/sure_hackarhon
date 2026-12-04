@@ -4,8 +4,9 @@ class Zakat::CalculatorsController < ApplicationController
   before_action :require_zakat_profile!
 
   def show
-    @calculator = Zakat::Calculator.new(zakat_profile, hawl_start: zakat_profile.hawl_tracker.start_on)
-    @result = @calculator.result
+    @dashboard = Zakat::Dashboard.new(zakat_profile)
+    @result = @dashboard.result
+    @record = Zakat::YearlyRecord.new(zakat_profile, dashboard: @dashboard)
     @breadcrumbs = zakat_breadcrumbs([ t(".title"), nil ])
   end
 end

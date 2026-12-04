@@ -274,6 +274,93 @@ en:
         details: Positions and references
         no_school: no school (contemporary opinion)
         constants: Fixed values
+    calculations:
+      save:
+        title: Yearly record
+        ready: Your Hawl ended on %{hijri} (%{date}). Save this calculation as its yearly record; it is kept as it is today, and your next Hawl starts from that date.
+        button: Save yearly record
+        confirm_title: Save this yearly record?
+        confirm_body: The record keeps today's figures, prices and rules. Later changes to your accounts or settings do not alter it.
+      blockers:
+        hawl_not_started: Set the date your Hawl started in Settings before saving a yearly record.
+        hawl_not_complete: "You can save the yearly record when your Hawl ends on %{hijri} (%{date})."
+        prices_missing: Both the gold and the silver price are needed to save a record; enter your own prices in Settings.
+        missing_information: Answer the missing information above before saving a record.
+      csv:
+        hawl_start_on: Hawl start
+        hawl_end_on: Hawl end
+        hijri_label: Hijri date
+        methodology: Methodology
+        nisab_basis: Nisab basis
+        currency: Currency
+        gold_price_per_gram: Gold price per gram
+        silver_price_per_gram: Silver price per gram
+        price_source: Price source
+        prices_on: Prices date
+        nisab_amount: Nisab
+        total_assets: Zakatable assets
+        total_deductions: Debts deducted
+        net_wealth: Net Zakatable wealth
+        rate: Rate
+        zakat_due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        rulebook_version: Rulebook version
+      price_sources:
+        live: Live
+        manual: Your own price
+        mixed: Live and your own
+      index:
+        title: History
+        subtitle: Your saved yearly records, one per Hawl.
+        export_csv: Export CSV
+        records: Yearly records
+        hawl: Hawl
+        methodology: Methodology
+        net_wealth: Net Zakatable wealth
+        zakat_due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        empty_title: No yearly records yet
+        empty_body: When your Hawl ends, save its calculation from the Calculation page to keep it here.
+        open_calculation: Open the calculation
+      show:
+        title: "Zakat report: Hawl ending %{hijri}"
+        subtitle: The yearly record as it was saved.
+        print: Print
+        download_pdf: Download PDF
+        delete: Delete record
+        delete_confirm_title: Delete this yearly record?
+        delete_confirm_body: Its payments are kept but no longer linked to it, and your current Hawl will start again from the record before it, or from your settings.
+      create:
+        created: Yearly record saved. Your next Hawl has started.
+        already_saved: A yearly record for this Hawl is already saved.
+      destroy:
+        destroyed: Yearly record deleted.
+      report:
+        summary: Summary
+        hawl: Hawl
+        hawl_dates: "%{start_hijri} (%{start}) to %{end_hijri} (%{end})"
+        methodology: Methodology
+        saved_on: Saved on
+        rulebook_version: Rulebook version
+        total_assets: Zakatable assets
+        total_deductions: Debts deducted
+        net_wealth: Net Zakatable wealth
+        nisab: Nisab
+        zakat_due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        nisab_detail: "%{grams} g at %{price} per gram"
+        prices: Prices and their source
+        payments: Payments
+        no_payments: No payments recorded for this year.
+        comparison: Compared with the previous year
+        no_previous: There is no earlier yearly record to compare with.
+        other_currency: The previous record is in %{currency}, so the figures are not compared.
+        figure: Figure
+        change: Change
+        pdf_characters_replaced: Some characters cannot be shown in this PDF and appear as "?". The print view shows them all.
     beneficiary_categories:
       poor: The poor (al-fuqara)
       needy: The needy (al-masakin)
@@ -522,6 +609,7 @@ en:
         calculator: Calculation
         hawl: Hawl
         payments: Payments
+        history: History
         settings: Settings
       price_source:
         live: "%{provider} · %{pair} · %{date}"

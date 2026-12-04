@@ -513,6 +513,9 @@ Rails.application.routes.draw do
     resource :hawl, only: :show
     resource :calendar_feed, only: %i[create destroy]
     resources :payments, only: %i[index new create destroy]
+    resources :calculations, only: %i[index show create destroy] do
+      get :print, on: :member
+    end
   end
 
   # Family-wide investment hub, built on the Reports section framework.

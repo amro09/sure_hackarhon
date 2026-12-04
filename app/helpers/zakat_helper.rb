@@ -7,6 +7,7 @@ module ZakatHelper
       { key: :calculator, path: zakat_calculator_path },
       { key: :hawl, path: zakat_hawl_path },
       { key: :payments, path: zakat_payments_path },
+      { key: :history, path: zakat_calculations_path },
       { key: :settings, path: edit_zakat_profile_path }
     ]
   end
@@ -27,6 +28,15 @@ module ZakatHelper
     else
       t("zakat.shared.price_source.missing")
     end
+  end
+
+  # A price snapshot saved with a yearly record, as a Price for display.
+  def zakat_saved_price(metal, snapshot)
+    snapshot = snapshot.to_h
+    Zakat::MetalPrices::Price.new(
+      metal: metal.to_sym, per_gram: snapshot["per_gram"] && BigDecimal(snapshot["per_gram"].to_s), source: snapshot["source"].to_s.to_sym,
+      pair: snapshot["pair"], provider: snapshot["provider"], date: snapshot["date"].presence && Date.iso8601(snapshot["date"])
+    )
   end
 
   def zakat_date(date)

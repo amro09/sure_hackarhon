@@ -17,8 +17,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 7. Hijri calendar and Hawl tracking | done | ca18435d8 |
 | 8. AI Zakat assistant | done | 1d98aa575 |
 | 9. Smart notifications | done | 01e973ce9 |
-| 10. Payments and tracking | done | see git log |
-| 11. Reports and history | not started | |
+| 10. Payments and tracking | done | f819efb00 |
+| 11. Reports and history | done | see git log |
 | 12. What-if simulator | not started | |
 | API `/api/v1/zakat` | not started | |
 | Final verification, guide, push, report | not started | |
@@ -133,6 +133,20 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   (`advance_payments`: keep separate, or count toward the current Hawl when
   its yearly record is saved). The payments page shows unlinked payments made
   since the Hawl began with that choice and the "not covered" label.
+- Yearly records: saved only once the Hawl has ended, both metal prices are
+  known (the table keeps both prices, per the schema), and no blocking
+  information is missing. The record keeps the figures of the day it is
+  saved (balances have no reliable history for every account type), the
+  resolved rules, the rulebook version, a price snapshot (source, provider,
+  pair, date; stored as the first entry of `steps`) and every breakdown line.
+  A record can be deleted (with confirmation); its payments are kept.
+- With the `advance_payments` choice "count toward the current Hawl", saving
+  the record links the unlinked payments made during that Hawl in the
+  record's currency. Otherwise nothing is linked.
+- PDF: Prawn (pre-approved; `prawn` and `prawn-table` added with a Gemfile
+  comment) with built-in Helvetica so output does not depend on system
+  fonts. Characters outside Windows-1252 become "?", and the PDF then says the
+  print view shows them; references are listed by publisher and address.
 
 ## Feature log
 
@@ -315,6 +329,23 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   transaction, transaction used once, currency mismatch, unknown category,
   delete, isolation from another member, advance payments shown with the
   choice). Zakat suite: 146 runs, 0 failures.
+
+### 11. Reports and history
+- `Zakat::YearlyRecord` (blockers and save), `Zakat::CalculationsController`
+  (history with CSV export, annual report, print view with the `print`
+  layout, PDF, save, delete), `Zakat::HistoryCsv`, `Zakat::ReportPdf`.
+  `Zakat::Calculation` reads its saved lines, steps and prices back.
+- Calculation page: a yearly-record card with the save button (with
+  confirmation) when allowed, else the reasons it is not yet.
+- Annual report: summary with both calendars, steps, asset and debt
+  breakdown (the same partial as the live calculation), prices and source,
+  rules applied with schools and references, payments, comparison with the
+  previous year (same currency only), disclaimer.
+- Tests: `yearly_record_test.rb` (blockers, frozen record, next Hawl, later
+  changes, advance payments both ways), `calculations_controller_test.rb`
+  (blocked save, report contents, print layout, PDF text via pdf-reader, CSV,
+  save once, delete keeps payments, isolation). Zakat suite: 201 runs, 0
+  failures.
 
 ## Blocked
 
