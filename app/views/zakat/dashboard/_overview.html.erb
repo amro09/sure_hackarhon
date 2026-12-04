@@ -18,7 +18,7 @@
   <%= render DS::Link.new(text: t("zakat.dashboard.overview.see_calculation"), href: zakat_calculator_path, variant: "secondary", size: "sm", icon: "arrow-right", icon_position: :right) %>
 </div>
 
-<section class="grid grid-cols-1 @2xl:grid-cols-3 gap-3" aria-label="<%= t("zakat.dashboard.overview.label") %>">
+<section class="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4 gap-3" aria-label="<%= t("zakat.dashboard.overview.label") %>">
   <%= render DS::Card.new do %>
     <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.nisab", basis: t("zakat.nisab_bases.#{profile.nisab_basis}")) %></p>
     <% if nisab %>
@@ -30,6 +30,25 @@
       <%= t("zakat.dashboard.overview.nisab_grams", grams: dashboard.nisab_grams.to_i) %> ·
       <%= zakat_price_source(dashboard.nisab_price) %>
     </p>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.prices") %></p>
+    <ul class="mt-2 space-y-2">
+      <% Zakat::MetalPrices::METALS.each_key do |metal| %>
+        <% price = dashboard.prices[metal] %>
+        <li>
+          <p class="text-sm text-primary">
+            <%= t("zakat.metals.#{metal}") %>:
+            <span class="tabular-nums privacy-sensitive <%= "text-warning" if price.missing? %>">
+              <%= price.missing? ? t("zakat.shared.price_source.missing") : t("zakat.profiles.form.price_per_gram", price: format_money(Money.new(price.per_gram, profile.currency))) %>
+            </span>
+          </p>
+          <% unless price.missing? %><p class="text-xs text-secondary"><%= zakat_price_source(price) %></p><% end %>
+        </li>
+      <% end %>
+    </ul>
+    <%= link_to t("zakat.dashboard.overview.set_prices"), edit_zakat_profile_path, class: "text-xs text-link underline underline-offset-2 mt-2" %>
   <% end %>
 
   <%= render DS::Card.new do %>

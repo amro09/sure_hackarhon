@@ -12,8 +12,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 2. Automatic financial data integration | done | 7b727ab34 |
 | 3. Asset management | done | 01de8c1ef |
 | 4. Liabilities and debt management | done | 9a2ebf9de |
-| 5. Calculation engine + breakdown | done | see git log |
-| 6. Live Nisab and market valuation | not started | |
+| 5. Calculation engine + breakdown | done | 90f0197f5 |
+| 6. Live Nisab and market valuation | done | see git log |
 | 7. Hijri calendar and Hawl tracking | not started | |
 | 8. AI Zakat assistant | not started | |
 | 9. Smart notifications | not started | |
@@ -76,6 +76,9 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   says it counts.
 - A metal entered by weight with no purity is valued as pure (24k), with a
   non-blocking notice.
+- Manual metal prices are per gram in the profile currency. A currency change
+  clears them (unless re-entered in the same save), since they would
+  otherwise be read in the wrong currency.
 - A property with no subtype is "not classified" rather than assumed to be a
   home or a business.
 - Unverified questions (minor's wealth such as UTMA/UGMA/529 accounts, Nisab
@@ -177,6 +180,21 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   acquired during the Hawl both ways, nothing assumed Zakatable, trade
   intent, scholar choice, overrides write nothing, steps);
   `calculators_controller_test.rb`. Zakat suite: 95 runs, 0 failures.
+
+### 6. Live Nisab and market valuation
+- Live gold and silver prices from `ExchangeRate.find_or_fetch_rate` (XAU,
+  XAG per troy ounce, converted per gram), shown with provider, pair and
+  date on the dashboard (new prices card), the calculation steps and the
+  settings page. Settings gain the member's own price per gram for each
+  metal, with its date, used only when there is no live rate. Without either,
+  the price shows as missing and the Nisab and estimate are unknown.
+- The profile currency defaults to the family currency and can be any
+  currency; accounts in other currencies are converted with dated rates.
+  Changing the currency clears manual prices unless they are re-entered.
+- Tests: `prices_test.rb` (live source shown, fallback via stubbed lookup,
+  live wins over manual, manual needs a date, currency change and
+  conversion), plus `metal_prices_test.rb` from feature 1. Zakat suite:
+  100 runs, 0 failures.
 
 ## Blocked
 

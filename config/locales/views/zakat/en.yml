@@ -370,6 +370,8 @@ en:
         nisab_grams: "%{grams} g"
         methodology: Methodology
         rulebook_version: Rulebook version %{version}
+        prices: Metal prices
+        set_prices: Enter your own prices
         today: Today
         missing_body: Some of your wealth cannot be counted until you answer a few questions.
         review_assets: Review your assets
@@ -413,6 +415,16 @@ en:
           silver: Silver (%{grams} g)
         currency: Currency
         currency_help: Your Zakat is calculated and shown in this currency.
+        prices_heading: Metal prices
+        prices_help: >-
+          Live prices come from the app's exchange-rate provider (one troy
+          ounce = 31.1034768 g). If no live price is available, the price you
+          enter here is used, with its date. Without either, the Nisab is
+          unknown and a yearly record cannot be saved.
+        price_per_gram: "%{price} per gram"
+        manual_gold: Your gold price per gram (%{currency})
+        manual_silver: Your silver price per gram (%{currency})
+        manual_prices_on: Date of your prices
         hawl_heading: Hawl (Zakat year)
         hawl_start_on: Hawl start date
         hawl_start_on_help: >-

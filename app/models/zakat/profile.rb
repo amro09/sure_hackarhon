@@ -26,6 +26,7 @@ class Zakat::Profile < ApplicationRecord
 
   before_validation :clear_custom_fields_for_presets
   before_validation :normalize_currency
+  before_validation :clear_manual_prices_on_currency_change
 
   def self.build_for(user)
     new(user: user, family: user.family, currency: user.family.currency)
@@ -79,6 +80,17 @@ class Zakat::Profile < ApplicationRecord
 
     def normalize_currency
       self.currency = currency.to_s.strip.upcase.presence
+    end
+
+    # Manual prices are in the profile's currency; after a currency change
+    # they would be read in the wrong one, so they go unless re-entered.
+    def clear_manual_prices_on_currency_change
+      return unless persisted? && currency_changed?
+      return if manual_gold_price_per_gram_changed? || manual_silver_price_per_gram_changed?
+
+      self.manual_gold_price_per_gram = nil
+      self.manual_silver_price_per_gram = nil
+      self.manual_prices_on = nil
     end
 
     def currency_is_known
