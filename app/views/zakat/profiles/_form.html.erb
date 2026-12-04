@@ -14,6 +14,16 @@
             help_text: t("zakat.profiles.form.methodology_help") },
           { required: true } %>
 
+    <% rulebook.presets.each do |preset| %>
+      <% next unless rulebook.methodology_note(preset) %>
+      <%= render DS::Disclosure.new(title: t("zakat.profiles.form.methodology_note_heading", methodology: t("zakat.methodologies.#{preset}"))) do %>
+        <div class="space-y-2 text-xs text-secondary">
+          <p><%= rulebook.methodology_note(preset)["summary"] %></p>
+          <%= render "zakat/shared/references", references: rulebook.references_for_methodology(preset) %>
+        </div>
+      <% end %>
+    <% end %>
+
     <%= render DS::Disclosure.new(title: t("zakat.profiles.form.custom_heading"), open: profile.custom?) do %>
       <div class="space-y-4">
         <p class="text-xs text-secondary"><%= t("zakat.profiles.form.custom_help") %></p>
@@ -22,7 +32,7 @@
               { label: t("zakat.profiles.form.custom_base"), include_blank: t("zakat.profiles.form.choose") } %>
 
         <%= f.fields_for :rule_overrides, OpenStruct.new(profile.rule_overrides.to_h) do |rf| %>
-          <% rulebook.rule_keys.each do |rule_key| %>
+          <% (rulebook.rule_keys - rulebook.user_choice_rule_keys).each do |rule_key| %>
             <div>
               <%= rf.select rule_key,
                     rulebook.options_for(rule_key).map { |option|
@@ -33,6 +43,26 @@
           <% end %>
         <% end %>
       </div>
+    <% end %>
+  <% end %>
+
+  <% if rulebook.user_choice_rule_keys.any? %>
+    <%= render DS::Card.new(class: "space-y-4") do %>
+      <div>
+        <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.user_choice_heading") %></h2>
+        <p class="text-xs text-secondary mt-1"><%= t("zakat.profiles.form.user_choice_help") %></p>
+      </div>
+      <%= f.fields_for :rule_overrides, OpenStruct.new(profile.rule_overrides.to_h) do |rf| %>
+        <% rulebook.user_choice_rule_keys.each do |rule_key| %>
+          <%= rf.select rule_key,
+                rulebook.options_for(rule_key).map { |option|
+                  [ "#{zakat_rule_option_label(rule_key, option)} (#{zakat_option_holders(rulebook, rule_key, option)})", option ]
+                },
+                { label: t("zakat.rules.#{rule_key}.title"), include_blank: t("zakat.profiles.form.not_chosen"),
+                  help_text: t("zakat.profiles.form.user_choice_held_by",
+                               holders: rulebook.presets.select { |preset| rulebook.positioned?(rule_key, preset) }.map { |preset| t("zakat.methodologies.#{preset}") }.to_sentence.presence || t("zakat.calculators.rules.no_school")) } %>
+        <% end %>
+      <% end %>
     <% end %>
   <% end %>
 

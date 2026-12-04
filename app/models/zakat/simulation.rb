@@ -47,7 +47,8 @@ class Zakat::Simulation
   # Nisab basis and choices on questions the rulebook does not cover.
   def schools
     @schools ||= profile.rulebook.presets.map do |school|
-      result = calculator(overrides.merge(rules: profile.rulebook.resolve(school), methodology: school)).result
+      rules = profile.rulebook.resolve(school, overrides: profile.rule_overrides)
+      result = calculator(overrides.merge(rules: rules, methodology: school)).result
       Comparison.new(methodology: school, result: result, change: difference(result.zakat_due, real.zakat_due))
     end
   end

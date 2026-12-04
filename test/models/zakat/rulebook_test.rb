@@ -6,11 +6,16 @@ class Zakat::RulebookTest < ActiveSupport::TestCase
   end
 
   test "loads constants from config/zakat/rulebook.yml" do
-    assert_equal 1, @rulebook.version
+    assert_equal 2, @rulebook.version
     assert_equal BigDecimal("0.025"), @rulebook.rate
     assert_equal BigDecimal(85), @rulebook.gold_nisab_grams
     assert_equal BigDecimal(595), @rulebook.silver_nisab_grams
     assert_equal BigDecimal(595), @rulebook.nisab_grams("silver")
+  end
+
+  test "lists palestine first among the methodologies, with no default" do
+    assert_equal %w[palestine hanafi maliki shafii hanbali custom], @rulebook.methodologies
+    assert_equal Zakat::METHODOLOGY_PRESETS, @rulebook.presets
   end
 
   test "resolves every preset to its listed positions" do
@@ -18,14 +23,50 @@ class Zakat::RulebookTest < ActiveSupport::TestCase
     assert_equal "zakatable", hanafi["jewelry_personal_use"]
     assert_equal "full", hanafi["debt_deduction"]
     assert_equal "join_hawl", hanafi["acquired_during_hawl"]
+    assert_equal "start_and_end", hanafi["nisab_continuity"]
 
     shafii = @rulebook.resolve("shafii")
     assert_equal "exempt", shafii["jewelry_personal_use"]
     assert_equal "none", shafii["debt_deduction"]
     assert_equal "false", shafii["combine_for_nisab"]
+    assert_equal "continuous", shafii["nisab_continuity"]
 
     assert_equal "on_sale", @rulebook.resolve("maliki")["trade_goods_waiting"]
+    assert_equal "on_receipt", @rulebook.resolve("maliki")["receivables"]
     assert_equal "separate_hawl", @rulebook.resolve("hanbali")["acquired_during_hawl"]
+  end
+
+  test "resolves the palestine methodology from rulebook v2" do
+    palestine = @rulebook.resolve("palestine")
+
+    assert_equal "exempt", palestine["jewelry_personal_use"]
+    assert_equal "currently_due", palestine["debt_deduction"]
+    assert_equal "true", palestine["combine_for_nisab"]
+    assert_equal "continuous", palestine["nisab_continuity"]
+    assert_equal "join_hawl", palestine["acquired_during_hawl"]
+    assert_equal "annual", palestine["trade_goods_waiting"]
+    assert_equal "on_receipt", palestine["restricted_funds"]
+    assert_equal "zakatable_annually", palestine["receivables"]
+  end
+
+  test "a rule a methodology holds no position on resolves to nil until the user chooses" do
+    %w[hanafi maliki shafii hanbali].each do |school|
+      assert_nil @rulebook.position("restricted_funds", school)
+      assert_nil @rulebook.resolve(school)["restricted_funds"], "#{school} must not default restricted_funds"
+    end
+    assert_equal %w[restricted_funds], @rulebook.user_choice_rule_keys
+    assert_equal %w[restricted_funds], @rulebook.unpositioned_rule_keys("hanafi")
+    assert_empty @rulebook.unpositioned_rule_keys("palestine")
+  end
+
+  test "a preset takes the user's choice only where it holds no position" do
+    rules = @rulebook.resolve("hanafi", overrides: { "restricted_funds" => "annual_accessible_value", "debt_deduction" => "none" })
+
+    assert_equal "annual_accessible_value", rules["restricted_funds"]
+    assert_equal "full", rules["debt_deduction"], "a preset's own position is never overridden"
+
+    palestine = @rulebook.resolve("palestine", overrides: { "restricted_funds" => "annual_accessible_value" })
+    assert_equal "on_receipt", palestine["restricted_funds"]
   end
 
   test "custom starts from its base and accepts only listed options" do
@@ -36,6 +77,13 @@ class Zakat::RulebookTest < ActiveSupport::TestCase
     assert_not rules.key?("unknown_rule")
   end
 
+  test "custom can start from palestine" do
+    rules = @rulebook.resolve("custom", base: "palestine", overrides: { "debt_deduction" => "full" })
+
+    assert_equal "full", rules["debt_deduction"]
+    assert_equal "on_receipt", rules["restricted_funds"]
+  end
+
   test "custom without a base is rejected" do
     assert_raises(ArgumentError) { @rulebook.resolve("custom") }
     assert_raises(ArgumentError) { @rulebook.resolve("zahiri") }
@@ -44,16 +92,28 @@ class Zakat::RulebookTest < ActiveSupport::TestCase
   test "labels a contemporary option that no school holds" do
     assert @rulebook.contemporary?("debt_deduction", "due_within_year")
     assert_empty @rulebook.schools_holding("debt_deduction", "due_within_year")
-    assert_equal %w[maliki shafii hanbali], @rulebook.schools_holding("jewelry_personal_use", "exempt")
+    assert_equal %w[maliki shafii hanbali palestine], @rulebook.schools_holding("jewelry_personal_use", "exempt")
+    assert_equal %w[palestine], @rulebook.schools_holding("debt_deduction", "currently_due")
+    assert_empty @rulebook.schools_holding("restricted_funds", nil)
+  end
+
+  test "has a methodology note with references for palestine" do
+    note = @rulebook.methodology_note("palestine")
+
+    assert_match "Fatwa 886", note["summary"]
+    assert_equal %w[ps_nisab_886 ps_scholar_answers], @rulebook.references_for_methodology("palestine").map(&:key)
+    assert_nil @rulebook.methodology_note("hanafi")
+    assert_empty @rulebook.references_for_methodology("hanafi")
   end
 
   test "every rule and constant cites references that exist" do
     @rulebook.rule_keys.each do |key|
       refs = @rulebook.references_for_rule(key)
       assert refs.any?, "#{key} has no references"
-      refs.each { |ref| assert_match %r{\Ahttps://}, ref.url }
+      refs.each { |ref| assert_reference_reachable ref }
     end
     @rulebook.constant_keys.each { |key| assert @rulebook.references_for_constant(key).any? }
+    @rulebook.all_references.each { |ref| assert_reference_reachable ref }
   end
 
   test "every option has a label in the locale" do
@@ -63,5 +123,15 @@ class Zakat::RulebookTest < ActiveSupport::TestCase
         assert I18n.exists?("zakat.rules.#{key}.options.#{option}"), "missing label for #{key}.#{option}"
       end
     end
+    @rulebook.methodologies.each { |m| assert I18n.exists?("zakat.methodologies.#{m}"), "missing label for #{m}" }
   end
+
+  private
+    # A reference is a public https page, or a document kept in this
+    # repository (the scholar answers).
+    def assert_reference_reachable(ref)
+      return assert_match(%r{\Ahttps://}, ref.url) unless ref.url.start_with?("docs/")
+
+      assert Rails.root.join(ref.url).exist?, "#{ref.key} points at a missing file #{ref.url}"
+    end
 end

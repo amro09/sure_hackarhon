@@ -1,5 +1,6 @@
 # What the member's debts take off their Zakatable wealth under the
-# debt_deduction rule: every debt (full), nothing (none), or short-term debts
+# debt_deduction rule: every debt (full), nothing (none), only what is already
+# due and unpaid as the member confirms it (currently_due), or short-term debts
 # plus the part of long-term debts due in the coming year (due_within_year,
 # a contemporary opinion the rulebook labels as such).
 class Zakat::DebtDeduction
@@ -20,13 +21,21 @@ class Zakat::DebtDeduction
     lines.select(&:included).sum(BigDecimal(0)) { |line| line.zakatable }
   end
 
-  # Long-term debts whose amount due this year is unknown, when that is the
-  # amount the rule deducts.
+  # Debts whose deductible amount is unknown under the rule: the coming year's
+  # part of a long-term debt (due_within_year), or what is already due on any
+  # debt (currently_due). A blank figure is missing information, never zero.
   def missing
-    return [] unless rule == "due_within_year"
-
-    @items.select { |item| counted?(item) && item.category == :long_term_debt && item.due_within_year.nil? }.map do |item|
-      Zakat::AssetCollector::MissingInfo.new(key: :due_within_year, item_key: item.key, name: item.name, blocking: true)
+    case rule
+    when "due_within_year"
+      @items.select { |item| counted?(item) && item.category == :long_term_debt && item.due_within_year.nil? }.map do |item|
+        Zakat::AssetCollector::MissingInfo.new(key: :due_within_year, item_key: item.key, name: item.name, blocking: true)
+      end
+    when "currently_due"
+      @items.select { |item| counted?(item) && item.currently_due.nil? }.map do |item|
+        Zakat::AssetCollector::MissingInfo.new(key: :currently_due, item_key: item.key, name: item.name, blocking: true)
+      end
+    else
+      []
     end
   end
 
@@ -62,6 +71,14 @@ class Zakat::DebtDeduction
           amount = [ item.due_within_year, item.value ].min
           reason = item.due_within_year_source == :schedule ? :debt_due_from_schedule : :debt_due_from_you
           build(item, amount, true, RULE, reason)
+        end
+      when "currently_due"
+        # Only what the member confirms is due and unpaid now. Future
+        # instalments and interest not yet charged are never deducted.
+        if item.currently_due.nil?
+          build(item, 0, false, RULE, :debt_currently_due_unknown)
+        else
+          build(item, [ item.currently_due, item.value ].min, true, RULE, :debt_currently_due)
         end
       else
         raise ArgumentError, "unknown debt_deduction value #{rule.inspect}"

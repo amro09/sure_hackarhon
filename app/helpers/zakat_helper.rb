@@ -57,11 +57,13 @@ module ZakatHelper
   end
 
   def zakat_rule_option_label(rule_key, option)
-    t("zakat.rules.#{rule_key}.options.#{option}")
+    Zakat.rule_option_label(rule_key, option)
   end
 
   # Which schools hold an option, or "contemporary opinion" for one no school holds.
   def zakat_option_holders(rulebook, rule_key, option)
+    return t("zakat.rules.your_choice_needed") if option.blank?
+
     schools = rulebook.schools_holding(rule_key, option)
     return t("zakat.rules.contemporary") if schools.empty? && rulebook.contemporary?(rule_key, option)
 

@@ -49,6 +49,26 @@ class Zakat::ProfileTest < ActiveSupport::TestCase
     assert_equal "full", profile.resolved_rules["debt_deduction"]
   end
 
+  test "a preset keeps the member's choice on a rule it holds no position on" do
+    profile = zakat_profiles(:admin)
+    profile.update!(methodology: "hanafi", rule_overrides: { "debt_deduction" => "none", "restricted_funds" => "on_receipt" })
+
+    assert_equal({ "restricted_funds" => "on_receipt" }, profile.reload.rule_overrides)
+    assert_equal "on_receipt", profile.resolved_rules["restricted_funds"]
+    assert_empty profile.unchosen_rules
+
+    profile.update!(rule_overrides: {})
+    assert_equal %w[restricted_funds], profile.unchosen_rules
+  end
+
+  test "palestine is a methodology preset and a custom base" do
+    profile = zakat_profiles(:admin)
+
+    assert profile.update(methodology: "palestine")
+    assert_equal "currently_due", profile.reload.resolved_rules["debt_deduction"]
+    assert profile.update(methodology: "custom", custom_base_methodology: "palestine")
+  end
+
   test "rejects an unknown currency and unknown scholar choices" do
     profile = zakat_profiles(:admin)
     profile.currency = "ZZZ"

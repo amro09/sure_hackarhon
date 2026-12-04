@@ -69,12 +69,38 @@ class Zakat::Rulebook
     rule(key).fetch("options").map(&:to_s)
   end
 
+  # The option a methodology holds for a rule, or nil when the rulebook lists
+  # none for it (no classical text): the user must choose, never a default.
   def position(key, preset)
-    rule(key).fetch("positions").fetch(preset.to_s).to_s
+    rule(key).fetch("positions")[preset.to_s]&.to_s
+  end
+
+  def positioned?(key, preset)
+    position(key, preset).present?
+  end
+
+  # Rules a methodology holds no position on, so the user has to choose them.
+  def unpositioned_rule_keys(preset)
+    rule_keys.reject { |key| positioned?(key, preset) }
+  end
+
+  # Rules at least one preset holds no position on.
+  def user_choice_rule_keys
+    rule_keys.select { |key| presets.any? { |preset| !positioned?(key, preset) } }
+  end
+
+  def methodology_note(methodology)
+    data.fetch("methodology_notes", {})[methodology.to_s]
+  end
+
+  def references_for_methodology(methodology)
+    references(methodology_note(methodology)&.fetch("references", []))
   end
 
   # The schools that hold +value+ for a rule; empty for a contemporary option.
   def schools_holding(key, value)
+    return [] if value.nil?
+
     rule(key).fetch("positions").select { |_school, held| held.to_s == value.to_s }.keys
   end
 
@@ -84,14 +110,20 @@ class Zakat::Rulebook
 
   # Every rule resolved for a methodology. A preset takes its own positions;
   # custom takes +base+'s positions, then any override the rulebook lists as
-  # an option for that rule. Unknown rules and options are ignored.
+  # an option for that rule. Where the methodology holds no position, the
+  # user's own choice applies under any methodology; with no choice the rule
+  # resolves to nil (missing information). Unknown rules and options are ignored.
   def resolve(methodology, overrides: {}, base: nil)
-    preset = methodology.to_s == "custom" ? base.to_s : methodology.to_s
+    custom = methodology.to_s == "custom"
+    preset = custom ? base.to_s : methodology.to_s
     raise ArgumentError, "unknown methodology #{methodology.inspect}" unless presets.include?(preset)
 
+    chosen = overrides.to_h.stringify_keys
     rule_keys.index_with do |key|
-      override = methodology.to_s == "custom" ? overrides.to_h.stringify_keys[key]&.to_s : nil
-      override.present? && options_for(key).include?(override) ? override : position(key, preset)
+      held = position(key, preset)
+      override = chosen[key]&.to_s
+      usable = override.present? && options_for(key).include?(override) && (custom || held.nil?)
+      usable ? override : held
     end
   end
 

@@ -60,7 +60,11 @@ class Zakat::SimulationTest < ActiveSupport::TestCase
     due = simulation.schools.to_h { |comparison| [ comparison.methodology, comparison.result.zakat_due ] }
 
     # Shafi'i: debts do not reduce wealth; the others deduct them in full.
-    assert_equal %w[hanafi maliki shafii hanbali].sort, due.keys.sort
+    # Palestine (rulebook v2) is compared too; it deducts only what is due
+    # now, which a hypothetical debt does not state, so that is missing.
+    assert_equal %w[palestine hanafi maliki shafii hanbali].sort, due.keys.sort
+    palestine = simulation.schools.find { |comparison| comparison.methodology == "palestine" }.result
+    assert_includes palestine.missing.map(&:key), :currently_due
     assert_equal BigDecimal(500), due["shafii"]
     assert_equal BigDecimal(250), due["hanafi"]
     assert_equal BigDecimal(250), due["hanbali"]

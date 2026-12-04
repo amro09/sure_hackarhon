@@ -1,16 +1,26 @@
-# Smart Zakat rulebook.
+# Smart Zakat rulebook — revision 2 (4 December 2026).
+#
+# Drop-in replacement for docs/zakat/rulebook-draft.yml / config/zakat/rulebook.yml.
+# Same structure as revision 1. Changes (see the "changes" list below) come from the
+# team's verified research (B2 = شرح كتاب الزكاة, Syrian Higher Hajj Committee 1444/2023;
+# Dorar encyclopedia) and the scholar answers received on 4 December 2026.
 #
 # The only place the calculator, the UI and the assistant read jurisprudential
 # positions from. Every rule names the position each school holds and the pages
 # that state it; nothing here is a fatwa and the app claims no religious
 # approval. Add a rule only with a reference that states it. Values a user
 # picks under "custom" that no school holds are labelled "contemporary" and
-# carry their own reference.
-#
-# Positions summarise the cited pages. Where a school has more than one
-# narration, the note says so.
+# carry their own reference. A rule with no position for a methodology has no
+# classical text for it: the user must choose (no silent default).
 
-version: 1
+version: 2
+
+changes:
+  - "Added methodology 'palestine' (Palestinian Dar al-Ifta / Higher Fatwa Council and the scholar answers of 4 Dec 2026)."
+  - "debt_deduction: added option currently_due (debts already due; instalments not deducted). Corrected the Maliki and Hanbali notes."
+  - "Added rule nisab_continuity (was listed as unverified; now verified: Hanafi start and end, the other three schools continuous)."
+  - "Added rule restricted_funds (retirement, withheld entitlements) and rule receivables (debts owed to the user)."
+  - "Added references for every new position."
 
 constants:
   gold_nisab_grams:
@@ -27,11 +37,8 @@ constants:
     references: [dorar_rate]
   hawl:
     summary: "Zakat falls due when wealth at or above Nisab has been held for a full lunar (Hijri) year."
-    references: [islamqa_acquired]
+    references: [islamqa_acquired, dorar_hawl]
 
-# Each rule: the value every preset uses, the options a custom methodology may
-# pick from, and the references. Option labels are i18n keys under
-# zakat.rules.<rule>.options.
 rules:
   jewelry_personal_use:
     options: [zakatable, exempt]
@@ -40,19 +47,21 @@ rules:
       maliki: exempt
       shafii: exempt
       hanbali: exempt
-    note: "Applies to permitted gold and silver jewellery worn for adornment. Jewellery held as savings or for trade is Zakatable under every school; non-gold gemstones carry no Zakat."
-    references: [islamqa_jewelry, islamqa_jewelry_detail]
+      palestine: exempt
+    note: "Applies to permitted gold and silver jewellery worn for adornment, within what is customary. Jewellery held as savings or for trade, and any amount beyond custom, is Zakatable (Palestinian fatwa collection vol. 6 p. 65). Non-gold gemstones carry no Zakat. The Hanbali school has a second narration that makes worn jewellery Zakatable."
+    references: [islamqa_jewelry, islamqa_jewelry_detail, ps_fatawa_vol6]
 
   debt_deduction:
-    options: [full, due_within_year, none]
+    options: [full, currently_due, due_within_year, none]
     positions:
       hanafi: full
       maliki: full
       shafii: none
       hanbali: full
+      palestine: currently_due
     contemporary: [due_within_year]
-    note: "Hanafi: debts owed to people reduce Zakatable wealth (not for crops). Maliki: debts reduce cash and trade goods, not livestock or crops. Hanbali: debts reduce both kinds of wealth. Shafi'i (new opinion): debts do not prevent Zakat. Deducting only what falls due within the coming year is a contemporary opinion, not a school position."
-    references: [daralifta_debt, islamqa_debt]
+    note: "Hanafi: debts that have a claimant among people (due or deferred, including deferred dowry) reduce Zakatable wealth; not for crops (B2 p.26). Maliki: debts reduce cash and trade goods, not livestock or crops; the Maliki school first sets the debt against surplus non-Zakatable property the debtor owns (reported in a Kuwait Zakat House symposium paper citing al-Baji, al-Muntaqa 2/117; the order is not verified, so the app shows this as a note). Hanbali: a debt owed to people prevents Zakat outright (B2 p.26). Shafi'i (new and most authoritative opinion): debts do not prevent Zakat (B2 p.25, quoting Mughni al-Muhtaj 2/125). Palestinian position: only debts already due are deducted, at the time of Zakat; scheduled instalments (house, car, goods) are not deducted. Deducting what falls due within the coming year is a contemporary opinion, not a school position."
+    references: [daralifta_debt, islamqa_debt, ps_mixed_wealth, ps_scholar_answers, kzh_symposium_debt]
 
   combine_for_nisab:
     options: ["true", "false"]
@@ -61,8 +70,20 @@ rules:
       maliki: "true"
       shafii: "false"
       hanbali: "true"
-    note: "The majority add gold, silver and money together to complete Nisab; the Shafi'is treat gold and silver as separate kinds. The Hanbali school has a second narration that does not combine."
-    references: [islamqa_combine, islamqa_combine_detail]
+      palestine: "true"
+    note: "The majority add gold, silver and money together to complete Nisab; the Shafi'is treat gold and silver as separate kinds. The Hanbali school has a second narration that does not combine. Palestinian position: Nisab is counted on the total of cash, metals and trade goods together (scholar answers, 4 Dec 2026, answer 2)."
+    references: [islamqa_combine, islamqa_combine_detail, ps_scholar_answers]
+
+  nisab_continuity:
+    options: [continuous, start_and_end]
+    positions:
+      hanafi: start_and_end
+      maliki: continuous
+      shafii: continuous
+      hanbali: continuous
+      palestine: continuous
+    note: "Continuous: if Zakatable wealth falls below Nisab at any point during the Hawl, the Hawl breaks and a new one starts when Nisab is reached again (Malik, al-Shafi'i, Ahmad and the majority; al-Nawawi, al-Majmu'). Hanafi: only the start and the end of the Hawl count; a dip in between does not matter unless the wealth is lost entirely. The Palestinian scholar answer (4 Dec 2026, answer 1) applies the continuous rule to the total of the person's wealth. Trade goods: the Maliki and Shafi'i schools test Nisab at the end of the year only."
+    references: [islamonline_nisab_during_hawl, islamqa_nisab_dip, dorar_hawl, ps_scholar_answers]
 
   acquired_during_hawl:
     options: [join_hawl, separate_hawl]
@@ -71,8 +92,9 @@ rules:
       maliki: separate_hawl
       shafii: separate_hawl
       hanbali: separate_hawl
-    note: "Profit and growth of wealth already held always follow its Hawl. Money acquired from another source (salary, gift, inheritance) joins the existing Hawl for the Hanafis; Malikis (for cash), Shafi'is and Hanbalis start a separate Hawl for it."
-    references: [islamonline_acquired, islamqa_acquired]
+      palestine: join_hawl
+    note: "Profit and growth of wealth already held always follow its Hawl. Money acquired from another source (salary, gift, inheritance) joins the existing Hawl for the Hanafis; Malikis (for cash), Shafi'is and Hanbalis start a separate Hawl for it but count it toward Nisab. Paying for it on one annual date is advance payment (ta'jil): permitted by the Hanafi, Shafi'i and Hanbali schools once Nisab is owned; not permitted in the relied-upon Maliki view. Palestinian position: advance payment is permitted when a need calls for it (scholar answers, answer 3); the app uses one annual date and labels the part younger than one year as advance payment."
+    references: [islamonline_acquired, islamqa_acquired, dorar_advance, ps_scholar_answers]
 
   trade_goods_waiting:
     options: [annual, on_sale]
@@ -81,10 +103,35 @@ rules:
       maliki: on_sale
       shafii: annual
       hanbali: annual
-    note: "Malikis distinguish the active trader (values stock every year) from the trader holding goods for a better price, who pays once, for one year, after selling. The other schools value trade goods every year."
-    references: [daralifta_trade]
+      palestine: annual
+    note: "Malikis distinguish the active trader (values stock every year) from the trader holding goods for a better price, who pays once, for one year, after selling. The other schools value trade goods every year. Palestinian fatwa: land held for sale is valued every year at market value."
+    references: [daralifta_trade, dorar_trade_hawl, ps_trade_land]
 
-methodologies: [hanafi, maliki, shafii, hanbali, custom]
+  restricted_funds:
+    options: [on_receipt, annual_accessible_value]
+    positions:
+      palestine: on_receipt
+    contemporary: [on_receipt, annual_accessible_value]
+    note: "Retirement accounts, pension funds and withheld employee entitlements have no classical text; for the four school presets the user must choose. Palestinian position: no Zakat on money that is not under the person's control (pension, withheld entitlements) until it is received (scholar answers, answer 4). IIFA resolution 143 (16/1): end-of-service benefits are not Zakatable during service and are added once determined and payable."
+    references: [ps_scholar_answers, iifa_143]
+
+  receivables:
+    options: [zakatable_annually, on_receipt]
+    positions:
+      hanafi: zakatable_annually
+      maliki: on_receipt
+      shafii: zakatable_annually
+      hanbali: zakatable_annually
+      palestine: zakatable_annually
+    note: "Applies to money owed to the user by a solvent debtor who will pay (a 'strong' debt). Hanafi, Shafi'i and Hanbali: Zakat accrues every year and may be paid when the money is received (B2 p.24-25). Maliki: Zakat for one year when collected. Palestinian position: Zakatable if the user is confident the debtor can pay; otherwise not until recovered; a 'dead' debt carries no Zakat (scholar answers, answer 5). Doubtful debts: on receipt under every preset; the treatment of past years differs between schools and is not covered by this rulebook (decide with your scholar)."
+    references: [dorar_ownership, iifa_1, ps_scholar_answers]
+
+methodologies: [palestine, hanafi, maliki, shafii, hanbali, custom]
+
+methodology_notes:
+  palestine:
+    summary: "Palestinian Dar al-Ifta and Higher Fatwa Council positions, plus answers from a scholar consulted by the team on 4 Dec 2026. Suggested Nisab basis: gold, 85 g (Fatwa 886); the official 1447/2026 threshold is JOD 7,000."
+    references: [ps_nisab_886, ps_scholar_answers]
 
 references:
   dorar_nisab:
@@ -95,6 +142,22 @@ references:
     title: "الموسوعة الفقهية — المقدار الواجب في زكاة الذهب والفضة"
     publisher: "Dorar.net"
     url: "https://dorar.net/feqhia/2157"
+  dorar_hawl:
+    title: "الموسوعة الفقهية — مضي الحول"
+    publisher: "Dorar.net"
+    url: "https://dorar.net/feqhia/2113"
+  dorar_advance:
+    title: "الموسوعة الفقهية — حكم تعجيل الزكاة"
+    publisher: "Dorar.net"
+    url: "https://dorar.net/feqhia/2432"
+  dorar_trade_hawl:
+    title: "الموسوعة الفقهية — مضي الحول في عروض التجارة (التاجر المدير والمحتكر)"
+    publisher: "Dorar.net"
+    url: "https://dorar.net/feqhia/2180"
+  dorar_ownership:
+    title: "الموسوعة الفقهية — الملك التام (زكاة الدين)"
+    publisher: "Dorar.net"
+    url: "https://dorar.net/feqhia/2111"
   islamqa_jewelry:
     title: "زكاة الحلي المعد للاستعمال"
     publisher: "IslamQA"
@@ -111,6 +174,10 @@ references:
     title: "هل تمنع الديون الزكاة؟"
     publisher: "IslamQA"
     url: "https://islamqa.info/ar/answers/109896"
+  kzh_symposium_debt:
+    title: "أبحاث وأعمال الندوة الثانية لقضايا الزكاة المعاصرة (بحث في الديون)"
+    publisher: "Kuwait Zakat House"
+    url: "https://www.zakathouse.org.kw/pdfencyclopedia/nadwa2.pdf#page=199"
   islamqa_combine:
     title: "هل تضم الأوراق النقدية للذهب أو الفضة في تكميل النصاب؟"
     publisher: "IslamQA"
@@ -119,6 +186,14 @@ references:
     title: "هل يضم الذهب إلى الفضة في تكميل النصاب؟"
     publisher: "IslamQA"
     url: "https://islamqa.info/ar/answers/144734"
+  islamonline_nisab_during_hawl:
+    title: "النصاب أثناء الحول"
+    publisher: "IslamOnline (fiqh)"
+    url: "https://fiqh.islamonline.net/%D8%A7%D9%84%D9%86%D8%B5%D8%A7%D8%A8-%D8%A3%D8%AB%D9%86%D8%A7%D8%A1-%D8%A7%D9%84%D8%AD%D9%88%D9%84/"
+  islamqa_nisab_dip:
+    title: "النقص اليسير في النصاب هل يؤثر على الزكاة؟"
+    publisher: "IslamQA"
+    url: "https://islamqa.info/ar/answers/128168"
   islamonline_acquired:
     title: "كيف يزكى المال المستفاد؟"
     publisher: "IslamOnline (fiqh)"
@@ -131,3 +206,31 @@ references:
     title: "وقت إخراج زكاة عروض التجارة لمن ينتظر زيادة الربح عند البيع"
     publisher: "Dar al-Ifta al-Misriyyah"
     url: "https://www.dar-alifta.org/ar/fatwa/details/17585"
+  iifa_1:
+    title: "زكاة الديون — القرار 1 (2/1)"
+    publisher: "International Islamic Fiqh Academy"
+    url: "https://iifa-aifi.org/en/32192.html"
+  iifa_143:
+    title: "زكاة الحسابات المقيدة ... ومكافآت نهاية الخدمة — القرار 143 (16/1)"
+    publisher: "International Islamic Fiqh Academy"
+    url: "https://iifa-aifi.org/ar/2171.html"
+  ps_nisab_886:
+    title: "تقدير نصاب زكاة النقود — الفتوى 886"
+    publisher: "Palestinian Dar al-Ifta"
+    url: "https://www.darifta.ps/fatawa/showfatwa.php?subfatwa=%D8%AA%D9%82%D8%AF%D9%8A%D8%B1+%D9%86%D8%B5%D8%A7%D8%A8+%D8%B2%D9%83%D8%A7%D8%A9+%D8%A7%D9%84%D9%86%D9%82%D9%88%D8%AF"
+  ps_mixed_wealth:
+    title: "حكم زكاة المال المختلط — الفتوى 891"
+    publisher: "Palestinian Dar al-Ifta"
+    url: "https://www.darifta.ps/fatawa/showfatwa.php?subfatwa=%D8%AD%D9%83%D9%85+%D8%B2%D9%83%D8%A7%D8%A9+%D8%A7%D9%84%D9%85%D8%A7%D9%84+%D8%A7%D9%84%D9%85%D8%AE%D8%AA%D9%84%D8%B7"
+  ps_trade_land:
+    title: "زكاة الأرض المعدة للتجارة — الفتوى 887"
+    publisher: "Palestinian Dar al-Ifta"
+    url: "https://www.darifta.ps/fatawa/showfatwa.php?subfatwa=%D8%B2%D9%83%D8%A7%D8%A9+%D8%A7%D9%84%D8%A3%D8%B1%D8%B6+%D8%A7%D9%84%D9%85%D8%B9%D8%AF%D8%A9+%D9%84%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D8%A9"
+  ps_fatawa_vol6:
+    title: "فتاوى دار الإفتاء الفلسطينية، المجلد السادس (2022)، ص 65"
+    publisher: "Palestinian Dar al-Ifta"
+    url: "https://darifta.ps/press/fatawa6/fatawa6.pdf#page=65"
+  ps_scholar_answers:
+    title: "أجوبة على أسئلة فريق المشروع حول الحول والمال المستفاد والدين والتقاعد والديون للمكلف (4 ديسمبر 2026)"
+    publisher: "Scholar consulted by the team (name to be added)"
+    url: "docs/zakat/scholar-answers-2026-12-04.md"

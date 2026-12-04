@@ -51,7 +51,7 @@ class Assistant::Function::GetZakatSummary < Assistant::Function
       custom_base: (I18n.t("zakat.methodologies.#{zakat_profile.custom_base_methodology}") if zakat_profile.custom?),
       rulebook_version: result.rulebook_version,
       rules: result.rules.to_h do |key, option|
-        [ key, { title: zakat_rule_title(key), applied: I18n.t("zakat.rules.#{key}.options.#{option}"), held_by: rulebook.schools_holding(key, option), contemporary: rulebook.contemporary?(key, option) } ]
+        [ key, { title: zakat_rule_title(key), applied: Zakat.rule_option_label(key, option), held_by: rulebook.schools_holding(key, option), contemporary: rulebook.contemporary?(key, option) } ]
       end,
       nisab_basis: I18n.t("zakat.nisab_bases.#{result.nisab_basis}"),
       hawl: {

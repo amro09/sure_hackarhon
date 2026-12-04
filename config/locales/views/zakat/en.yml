@@ -2,6 +2,7 @@
 en:
   zakat:
     methodologies:
+      palestine: Palestinian Dar al-Ifta
       hanafi: Hanafi
       maliki: Maliki
       shafii: Shafi'i
@@ -13,6 +14,23 @@ en:
       silver: silver
     rules:
       contemporary: contemporary opinion
+      not_chosen: Not chosen yet
+      your_choice_needed: No position under your methodology; your choice is needed
+      nisab_continuity:
+        title: Wealth staying at or above Nisab during the Hawl
+        options:
+          continuous: For the whole Hawl (a dip below Nisab restarts it)
+          start_and_end: Only at the Hawl's start and end
+      restricted_funds:
+        title: Retirement funds and withheld entitlements
+        options:
+          on_receipt: No Zakat until received
+          annual_accessible_value: Zakat every year on the value you could withdraw
+      receivables:
+        title: Money owed to you by someone who will repay
+        options:
+          zakatable_annually: Zakatable every year
+          on_receipt: Zakat for one year once it is received
       jewelry_personal_use:
         title: Gold and silver jewellery worn for personal use
         options:
@@ -22,6 +40,7 @@ en:
         title: Deducting your debts
         options:
           full: Deduct all debts
+          currently_due: Deduct only what is already due and unpaid
           due_within_year: Deduct only what falls due within the coming year
           none: Do not deduct debts
       combine_for_nisab:
@@ -125,6 +144,7 @@ en:
         receivable_choice: "%{name}: choose in Settings how money owed to you counts."
         purity: "%{name}: purity not given, counted as pure (24k) metal."
         due_within_year: "%{name}: enter how much falls due within the coming year."
+        currently_due: "%{name}: confirm how much is already due and unpaid now."
         price: "%{name}: today's price is missing; enter your own price per gram in Settings."
         inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
     assets:
@@ -163,6 +183,8 @@ en:
         automatic: From your accounts
         manual: Added by you
         due_within_year: Due this year
+        currently_due: Due now
+        suggestion: "Suggestion: %{amount} (%{source})"
         unknown: Unknown
         all_of_it: All of it
         deducted: Deducted
@@ -181,6 +203,17 @@ en:
         intent_help: What the asset is for decides how it counts.
         due_within_year: Due within the coming year (%{currency})
         due_within_year_help: Leave empty to use twelve scheduled payments, when the loan has a schedule.
+        currently_due: Already due and unpaid now (%{currency})
+        currently_due_help: >-
+          Used when your settings deduct only debts already due. Enter what is
+          due and unpaid at the end of your Hawl; future instalments and
+          interest are not deducted. Leave empty if you don't know: it is then
+          listed as missing information, never taken as zero.
+        currently_due_suggestion: "Suggestion, not applied until you enter it (%{source}):"
+        currently_due_sources:
+          loan_instalment: the loan's current instalment
+          card_statement: the card's balance at its last statement
+          card_balance: the card's current balance
         cancel: Cancel
         save: Save
       update:
@@ -232,6 +265,8 @@ en:
       debt_due_unknown: Not deducted, the amount due this year is unknown.
       debt_due_from_schedule: The amount due this year, estimated from twelve scheduled payments.
       debt_due_from_you: The amount due this year, as you entered it.
+      debt_currently_due: Only what is already due and unpaid, as you confirmed it. Future instalments and interest are not deducted.
+      debt_currently_due_unknown: Not deducted until you confirm how much is already due and unpaid.
     calculators:
       show:
         title: Zakat calculation
@@ -611,6 +646,8 @@ en:
         collectability: Will it be repaid?
         due_within_year: Due within the coming year
         due_within_year_help: Used when your settings deduct only debts due within the year.
+        currently_due: Already due and unpaid now
+        currently_due_help: Used when your settings deduct only debts already due. Leave empty if you don't know; it is then listed as missing, never taken as zero.
         acquired_on: Acquired on
         acquired_on_help: When this came to you. Money acquired during your Hawl may start its own Hawl under your methodology.
         valued_on: Valued on
@@ -749,6 +786,14 @@ en:
           change any disputed rule to another option the rulebook lists. Each
           option shows which schools hold it.
         custom_base: Base school
+        methodology_note_heading: About the %{methodology} methodology
+        user_choice_heading: Rules some methodologies leave to you
+        user_choice_help: >-
+          The rulebook has no position for these under some methodologies. Your
+          choice applies only where your methodology holds none; until you
+          choose, the estimate lists it as missing information.
+        user_choice_held_by: "Methodologies with a position: %{holders}"
+        not_chosen: Not chosen yet
         nisab_heading: Nisab and currency
         nisab_basis: Nisab basis
         nisab_basis_help: The Nisab is the minimum wealth on which Zakat is due.

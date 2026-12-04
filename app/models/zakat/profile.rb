@@ -44,6 +44,11 @@ class Zakat::Profile < ApplicationRecord
     rulebook.resolve(methodology, overrides: rule_overrides, base: custom_base_methodology)
   end
 
+  # Rules the methodology holds no position on and the member has not chosen.
+  def unchosen_rules
+    resolved_rules.select { |_key, option| option.nil? }.keys
+  end
+
   def scholar_choice(key)
     value = scholar_choices.to_h[key.to_s]
     Zakat::SCHOLAR_CHOICES.fetch(key.to_s).include?(value) ? value : nil
@@ -79,7 +84,11 @@ class Zakat::Profile < ApplicationRecord
       return if custom?
 
       self.custom_base_methodology = nil
-      self.rule_overrides = {}
+      # A preset keeps only the member's choices on rules it holds no
+      # position on; everything else comes from the preset.
+      self.rule_overrides = rule_overrides.to_h.select do |key, _value|
+        rulebook.rule?(key) && !rulebook.positioned?(key, methodology)
+      end
     end
 
     def normalize_currency

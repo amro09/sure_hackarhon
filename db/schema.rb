@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3293,10 +3293,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.index ["calendar_feed_token"], name: "index_zakat_profiles_on_calendar_feed_token", unique: true
     t.index ["family_id"], name: "index_zakat_profiles_on_family_id"
     t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
-    t.check_constraint "custom_base_methodology IS NULL OR (custom_base_methodology::text = ANY (ARRAY['hanafi'::character varying, 'maliki'::character varying, 'shafii'::character varying, 'hanbali'::character varying]::text[]))", name: "chk_zakat_profiles_custom_base"
+    t.check_constraint "custom_base_methodology IS NULL OR (custom_base_methodology::text = ANY (ARRAY['palestine'::character varying, 'hanafi'::character varying, 'maliki'::character varying, 'shafii'::character varying, 'hanbali'::character varying]::text[]))", name: "chk_zakat_profiles_custom_base"
     t.check_constraint "manual_gold_price_per_gram IS NULL OR manual_gold_price_per_gram > 0::numeric", name: "chk_zakat_profiles_manual_gold_positive"
     t.check_constraint "manual_silver_price_per_gram IS NULL OR manual_silver_price_per_gram > 0::numeric", name: "chk_zakat_profiles_manual_silver_positive"
-    t.check_constraint "methodology::text = ANY (ARRAY['hanafi'::character varying, 'maliki'::character varying, 'shafii'::character varying, 'hanbali'::character varying, 'custom'::character varying]::text[])", name: "chk_zakat_profiles_methodology"
+    t.check_constraint "methodology::text = ANY (ARRAY['palestine'::character varying, 'hanafi'::character varying, 'maliki'::character varying, 'shafii'::character varying, 'hanbali'::character varying, 'custom'::character varying]::text[])", name: "chk_zakat_profiles_methodology"
     t.check_constraint "nisab_basis::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "chk_zakat_profiles_nisab_basis"
     t.check_constraint "reminder_days_before >= 0 AND reminder_days_before <= 60", name: "chk_zakat_profiles_reminder_days"
   end

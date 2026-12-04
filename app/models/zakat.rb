@@ -6,7 +6,7 @@ module Zakat
     "zakat_"
   end
 
-  METHODOLOGY_PRESETS = %w[hanafi maliki shafii hanbali].freeze
+  METHODOLOGY_PRESETS = %w[palestine hanafi maliki shafii hanbali].freeze
   METHODOLOGIES = (METHODOLOGY_PRESETS + %w[custom]).freeze
   NISAB_BASES = %w[gold silver].freeze
   TROY_OUNCE_GRAMS = BigDecimal("31.1034768")
@@ -21,6 +21,14 @@ module Zakat
     "nisab_during_hawl" => %w[start_and_end whole_hawl],
     "advance_payments" => %w[separate count_toward_hawl]
   }.freeze
+
+  # A rule's chosen option in words; "not chosen yet" when the methodology
+  # holds no position and the member has not picked one.
+  def self.rule_option_label(rule_key, option)
+    return I18n.t("zakat.rules.not_chosen") if option.blank?
+
+    I18n.t("zakat.rules.#{rule_key}.options.#{option}")
+  end
 
   # What decided a breakdown line, in words: a rulebook rule or constant, the
   # member's own choice, or the app's default (never presented as a ruling).

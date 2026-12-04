@@ -87,15 +87,19 @@ class Assistant::Function::GetZakatRulings < Assistant::Function
     def rules(topic)
       keys = topic ? [ topic ] : rulebook.rule_keys
       keys.map do |key|
-        positions = rulebook.rule(key).fetch("positions").transform_values(&:to_s)
+        positions = rulebook.presets.map { |preset| rulebook.position(key, preset) }
+        status = if positions.include?(nil) then "user_must_choose_for_some_methodologies"
+        elsif positions.uniq.one? then "agreed"
+        else "differs"
+        end
         {
           key: key,
           title: I18n.t("zakat.rules.#{key}.title"),
-          status: positions.values.uniq.one? ? "agreed" : "differs",
+          status: status,
           options: rulebook.options_for(key).map do |option|
             {
               option: option,
-              label: I18n.t("zakat.rules.#{key}.options.#{option}"),
+              label: Zakat.rule_option_label(key, option),
               held_by: rulebook.schools_holding(key, option),
               contemporary_opinion: rulebook.contemporary?(key, option)
             }
