@@ -19,9 +19,10 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 9. Smart notifications | done | 01e973ce9 |
 | 10. Payments and tracking | done | f819efb00 |
 | 11. Reports and history | done | 5e37df829 |
-| 12. What-if simulator | done | see git log |
-| API `/api/v1/zakat` | not started | |
-| Final verification, guide, push, report | not started | |
+| 12. What-if simulator | done | 9e8a269b4 (+ 7145a74a5 dashboard update) |
+| API `/api/v1/zakat` | done | 423a5b544 |
+| Export and data reset | done | 10b8d0418 |
+| Final verification, guide, push, report | done | see below and FINAL_REPORT.md |
 
 ## Baseline
 
@@ -366,6 +367,51 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   count and the profile and entry attributes unchanged after a simulation),
   `simulations_controller_test.rb`. Zakat suite: 207 runs, 0 failures.
 
+### API `/api/v1/zakat`
+- `Api::V1::Zakat::BaseController` (read scope, preview gate with a 403
+  `feature_disabled`, 404 `zakat_not_set_up` before the member has a profile,
+  writes need `read_write` and are refused for guests), and
+  `SummariesController` (show; the same payload as the assistant's
+  `get_zakat_summary`, without page links), `CalculationsController`
+  (index, show with rules, breakdown, steps and prices),
+  `PaymentsController` (index with pagination and a `calculation_id` filter,
+  create; the yearly record is looked up on the caller's profile only, ids
+  are validated as UUIDs) and `ManualAssetsController` (CRUD).
+- Tests: `test/controllers/api/v1/zakat/*` (26 runs: auth, scopes, guests,
+  preview off, not set up, validation, isolation from another member).
+  Docs-only rswag spec `spec/requests/api/v1/zakat_spec.rb`, `Zakat*` schemas
+  in `spec/swagger_helper.rb`, regenerated `docs/api/openapi.yaml` (only
+  additions). `test/support/verify_api_endpoint_consistency.rb`: OK.
+
+### Export and data reset
+- `Family::DataExporter` writes `zakat.ndjson` (profiles without the
+  calendar feed token, account settings, manual entries, yearly records,
+  payments). Not in `all.ndjson`: the importer's preflight rejects unknown
+  record types, which would make every new export fail to import.
+- `Family::FinancialDataReset` deletes Zakat payments, yearly records,
+  manual entries and account settings; each member's Zakat profile
+  (settings) is kept, like other settings. Four new count keys
+  (`zakat_*`), which the reset status API schema picks up automatically.
+- Tests: exporter and reset tests extended; users API test (reset status
+  counts) still passes.
+
+### Final verification
+- Guide: `docs/llm-guides/zakat.md`, linked from `docs/llm-guides/README.md`.
+- See FINAL_REPORT.md for the full-suite result against the baseline,
+  RuboCop, erb_lint, Brakeman, migration rollback and the production asset
+  build.
+
+## Decisions (continued)
+
+- Tests on this machine run with `PARALLEL_WORKERS=4`: with 16 workers the
+  fixture load exceeds Postgres' lock table (`out of shared memory`,
+  `max_locks_per_transaction`), an environment limit, not a code failure.
+- The test database credentials live only in `.env.local`, which Rails does
+  not load in the test environment; test runs here export `POSTGRES_USER`
+  and `POSTGRES_PASSWORD` from it for the command. No file was changed.
+- `origin` on this machine is a personal fork; the team repository is the
+  `team` remote (amro09/sure_hackarhon). The branch is pushed there.
+
 ## Blocked
 
-Nothing yet.
+Nothing.
