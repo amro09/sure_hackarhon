@@ -1,12 +1,25 @@
 <%# locals: (title:, subtitle: nil, show_nav: true) %>
 <header class="space-y-4">
-  <div>
-    <div class="flex flex-wrap items-center gap-2">
-      <h1 class="text-2xl font-semibold text-primary"><%= title %></h1>
-      <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-2xl font-semibold text-primary"><%= title %></h1>
+        <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+      </div>
+      <% if subtitle.present? %>
+        <p class="text-sm text-secondary mt-1"><%= subtitle %></p>
+      <% end %>
     </div>
-    <% if subtitle.present? %>
-      <p class="text-sm text-secondary mt-1"><%= subtitle %></p>
+    <% if zakat_profile && zakat_assistant_available? %>
+      <%= render DS::Link.new(
+            text: t("zakat.shared.ask_assistant"),
+            icon: "sparkles",
+            variant: "outline",
+            size: "sm",
+            href: new_chat_path(topic: "zakat"),
+            frame: chat_frame,
+            data: { action: "app-layout#openRightSidebar" }
+          ) %>
     <% end %>
   </div>
 

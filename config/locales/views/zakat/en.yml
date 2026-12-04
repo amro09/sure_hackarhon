@@ -119,6 +119,7 @@ en:
         receivable_choice: "%{name}: choose in Settings how money owed to you counts."
         purity: "%{name}: purity not given, counted as pure (24k) metal."
         due_within_year: "%{name}: enter how much falls due within the coming year."
+        price: "%{name}: today's price is missing; enter your own price per gram in Settings."
         inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
     assets:
       index:
@@ -409,6 +410,11 @@ en:
       unknown: Unknown
       references: References
       not_covered: Not covered by the rulebook; decide with your scholar.
+      ask_assistant: Ask the assistant
+      assistant_prompt: >-
+        Look at my Zakat details in Sure. Explain my estimate and what decided
+        each part, tell me what information is still missing, and quote only
+        the rulebook and its references.
       nav:
         label: Zakat sections
         dashboard: Dashboard

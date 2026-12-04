@@ -19,6 +19,8 @@ class Zakat::AssetCollector
   BUSINESS_PROPERTY_SUBTYPES = %w[commercial investment_property plot agri_land].freeze
   # Categories that count only once the member says what they are held for.
   NEEDS_INTENT = %i[business_property property other_account_asset].freeze
+  # Categories whose purpose (personal use, trade, rental, investment) changes how they count.
+  INTENT_CATEGORIES = (NEEDS_INTENT + %i[personal_property vehicle stocks crypto]).freeze
 
   Item = Struct.new(
     :key, :source, :name, :category, :side, :value, :original, :share,

@@ -20,4 +20,20 @@ module Zakat
     "trade_goods_valuation" => %w[gold silver],
     "nisab_during_hawl" => %w[start_and_end whole_hawl]
   }.freeze
+
+  # What decided a breakdown line, in words: a rulebook rule or constant, the
+  # member's own choice, or the app's default (never presented as a ruling).
+  def self.rule_source_label(rule)
+    case rule
+    when :user_choice then I18n.t("zakat.rule_sources.user_choice")
+    when :scholar_choice then I18n.t("zakat.rule_sources.scholar_choice")
+    when :app_default then I18n.t("zakat.rule_sources.app_default")
+    else
+      if Zakat::Rulebook.current.rule?(rule)
+        I18n.t("zakat.rule_sources.rule", title: I18n.t("zakat.rules.#{rule}.title"))
+      else
+        I18n.t("zakat.rule_sources.constant", title: I18n.t("zakat.constants.#{rule}"))
+      end
+    end
+  end
 end

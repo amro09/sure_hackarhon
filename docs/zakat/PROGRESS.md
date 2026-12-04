@@ -14,8 +14,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 4. Liabilities and debt management | done | 9a2ebf9de |
 | 5. Calculation engine + breakdown | done | 90f0197f5 |
 | 6. Live Nisab and market valuation | done | 44ab0371c |
-| 7. Hijri calendar and Hawl tracking | done | see git log |
-| 8. AI Zakat assistant | not started | |
+| 7. Hijri calendar and Hawl tracking | done | ca18435d8 |
+| 8. AI Zakat assistant | done | see git log |
 | 9. Smart notifications | not started | |
 | 10. Payments and tracking | not started | |
 | 11. Reports and history | not started | |
@@ -99,6 +99,15 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
 - Calendar feed: a random per-profile token (not signed like the bills feed,
   since it is per member and revoked by clearing the column), sessionless,
   dates only. Route `zakat_feed/:token`.
+- Assistant: three read-only tools in `PREVIEW_FUNCTION_CLASSES` (so they
+  follow the preview switch in chat and MCP alike). They call no model, so
+  they set no `ai_feature`. Shared ground rules (rulebook only, agreed vs
+  differs, not-covered questions are the user's, ask for missing
+  information, no religious approval) are in every description. The "Ask the
+  assistant" link shows only when `Current.user.ai_enabled?` and
+  `ai_feature_available?(:chat)`; it opens the chat sidebar with a starter
+  question the member can edit (`chats#new?topic=zakat`, a two-line change
+  next to the insight prefill).
 
 ## Feature log
 
@@ -228,6 +237,28 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   `calendar_feeds_controller_test.rb` (sessionless, no amounts, rotation,
   revocation, preview off, no start date). Zakat suite: 121 runs, 0
   failures. Rubocop, erb_lint and the i18n test clean.
+
+### 8. AI Zakat assistant
+- `get_zakat_summary` (the member's estimate: rules applied with the schools
+  holding them, Hawl, prices with source, Nisab, every line with the amount
+  counted, what decided it and why, missing information, page links),
+  `get_zakat_rulings` (rulebook constants and rules verbatim with options,
+  schools, contemporary flags, the member's applied option, references, and
+  the questions the rulebook does not cover with the member's answer),
+  `get_zakat_classification_help` (items by name, or those waiting for
+  input, with category, how they count, what is missing, what the member can
+  change and where). All read only the caller's own profile.
+- "Ask the assistant" on every Zakat page header.
+- `Zakat.rule_source_label` moved out of the helper so the tools and the
+  pages word decisions the same way; `AssetCollector::INTENT_CATEGORIES`
+  shared likewise.
+- Tests: `zakat_tools_test.rb` (registry gating, ground rules, summary
+  figures, no invented estimate when a price is missing, no profile, rulings
+  text and references equal the rulebook, contemporary label, not-covered
+  choices, unknown topic, classification, isolation, no writes),
+  `assistant_entry_test.rb` (link shown or hidden by the AI switch and
+  availability, prefilled chat). Related assistant, MCP and chat suites: 137
+  runs, 0 failures. Zakat suite: 145 runs, 0 failures.
 
 ## Blocked
 

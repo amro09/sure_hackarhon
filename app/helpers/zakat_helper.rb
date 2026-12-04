@@ -62,7 +62,7 @@ module ZakatHelper
 
   # Intent matters for wealth whose purpose decides how it counts.
   def zakat_intent_applies?(account)
-    Zakat::AssetCollector.category_for(account).in?(Zakat::AssetCollector::NEEDS_INTENT + %i[personal_property vehicle stocks crypto])
+    Zakat::AssetCollector.category_for(account).in?(Zakat::AssetCollector::INTENT_CATEGORIES)
   end
 
   def zakat_treatment_label(item)
@@ -87,17 +87,13 @@ module ZakatHelper
     t("zakat.reasons.#{line.reason}", **line.reason_params.to_h.symbolize_keys)
   end
 
-  # Where a line's treatment comes from: a rulebook rule or constant, the
-  # member's own choice, or the app's default (never presented as a ruling).
+  # The chat entry shows only when the member's assistant can run.
+  def zakat_assistant_available?
+    Current.user.ai_enabled? && ai_feature_available?(:chat)
+  end
+
   def zakat_rule_source(rule)
-    rulebook = Zakat::Rulebook.current
-    case rule
-    when :user_choice then t("zakat.rule_sources.user_choice")
-    when :scholar_choice then t("zakat.rule_sources.scholar_choice")
-    when :app_default then t("zakat.rule_sources.app_default")
-    else
-      rulebook.rule?(rule) ? t("zakat.rule_sources.rule", title: t("zakat.rules.#{rule}.title")) : t("zakat.rule_sources.constant", title: t("zakat.constants.#{rule}"))
-    end
+    Zakat.rule_source_label(rule)
   end
 
   def zakat_references_for(rule)
