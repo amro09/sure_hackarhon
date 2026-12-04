@@ -412,6 +412,55 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
 - `origin` on this machine is a personal fork; the team repository is the
   `team` remote (amro09/sure_hackarhon). The branch is pushed there.
 
+## Alignment with the research (rulebook v2), 4 Dec 2026
+
+Brings the feature in line with the research in `docs/zakat/research/`
+(policy `ps_local_v1` is the methodology `palestine`). One commit per item.
+
+- **P0.1 Rulebook v2.** `palestine` added, with Dar al-Ifta references and
+  the scholar answers of 4 Dec 2026. A rule a methodology holds no position
+  on (`nil`) is the member's choice: no silent default. Retired scholar
+  choices: Nisab during the Hawl and receivables (now rules). Migration
+  `20261205080000` widens the methodology constraints.
+- **P0.2 Debts `currently_due`.** Palestine deducts only what is due and
+  unpaid now, confirmed by the member (account setting or manual entry);
+  the loan instalment or card statement is shown only as a suggestion. A
+  debt with no confirmed amount is blocking missing information. Migration
+  `20261205081000` adds `currently_due_amount` to two tables.
+- **P0.3 Nisab continuity and status.** `HawlTracker#continuity` scans the
+  Hawl day by day (ALG-HAWL-01 continuous, ALG-HAWL-02 start and end, where
+  only a total of zero resets). Days before an account's first balance are
+  unknown, never zero (start estimated). Missing daily metal prices use
+  today's price and are flagged as an approximation. The Calculator returns
+  a status (ALG-STATUS-01): missing information, below Nisab, Hawl not
+  completed (Zakat 0 with a projection), due.
+- **P0.4 Restricted funds and receivables.** Locked pensions are excluded
+  until received under palestine; the four schools ask the member. Strong
+  receivables follow the rule (annual or on receipt), doubtful and dead ones
+  are excluded. Migration `20261205082000` allows `dead`.
+- **P0.5 Separate Hawl labels.** Money younger than one year is labelled
+  (not yet due, advance payment, or included under palestine's join-Hawl).
+- **P0.6 Rulings document.** `docs/zakat/rulings.md` with the Palestinian
+  column.
+- **P0.7 Golden tests.** `test/models/zakat/golden_scenarios_test.rb`: G01,
+  G02, G04, G05, G06, G10, G12, G13, G22, G24, G25, G26, G26b, G27, G27b and
+  the addendum point-9 table, for every methodology. Documented differences:
+  Maliki debts are deducted in full (the surplus offset is only a note), and
+  the schools ask about a locked pension.
+- **P1.** Research copied into `docs/zakat/research/` and linked from the
+  guide. The dashboard has a "Sources and assumptions" disclosure linking the
+  rule references in the calculation.
+
+Changed tests (none weakened): the calculator's "member's choice" test uses
+minors' accounts now that receivables are a ruling; the assistant tools test
+expects the shorter list of open questions.
+
+Known gaps after this round:
+- The what-if simulator's hypothetical debts have no "due now" amount, so
+  under palestine a simulated debt shows as missing information.
+- The API summary (`/api/v1/zakat/summary`) does not return the new status
+  or the projection yet; the web pages and the assistant do.
+
 ## Blocked
 
 Nothing.

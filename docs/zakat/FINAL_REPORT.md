@@ -32,7 +32,14 @@ Nothing is partly done or blocked.
 
 ## Database changes
 
-One migration, `20261204120000_create_zakat_tables`, adds five tables and
+Rulebook v2 (see PROGRESS.md, "Alignment with the research") adds three
+migrations that change only Zakat tables and drop nothing:
+`20261205080000` (allow `palestine` in the methodology constraints),
+`20261205081000` (`currently_due_amount` on account settings and manual
+entries) and `20261205082000` (allow `dead` receivables). Checked with
+`db:rollback STEP=3` then `db:migrate`: reverts and re-applies cleanly.
+
+The first migration, `20261204120000_create_zakat_tables`, adds five tables and
 alters none: `zakat_profiles`, `zakat_account_settings`,
 `zakat_manual_assets`, `zakat_calculations`, `zakat_payments` (UUID keys,
 `decimal(19,4)` money with a currency column, check constraints, foreign keys
@@ -77,6 +84,7 @@ reset tests. `git diff --stat fc0565524 feature/smart-zakat` lists them.
 | ↳ the 1 failure | `PortfoliosControllerTest` "every other nav item still renders in both bars" assumed Portfolio is the only desktop-only nav entry; Zakat is desktop-only by design (Plan hub card on mobile). Test updated to name both and to check Zakat stays off the mobile bar; it and the Plan and helper suites now pass (70 runs, 0 failures) |
 | ↳ the 8 errors | `ReleaseNotesWorkflowTest`: `Errno::ENOENT - node`. Node.js is not installed in this WSL environment; the branch does not touch `test/workflows` or `.github`. Environment, not code |
 | Zakat suites (models, controllers, API, assistant, mailer, job) | all pass |
+| Rulebook v2 round (4 Dec 2026): Zakat suites incl. golden scenarios | 259 runs, 0 failures, 0 errors |
 | RuboCop (whole repo) | 3,830 files, no offenses |
 | erb_lint (every view the branch adds or changes) | no errors |
 | Brakeman | 0 warnings, 0 errors |
@@ -99,6 +107,10 @@ reset tests. `git diff --stat fc0565524 feature/smart-zakat` lists them.
 - Zakat export is a backup file (`zakat.ndjson`); the importer does not
   restore it.
 - Payments are records only: Sure has no gateway that pays a third party.
+- Maliki debts are deducted in full; the research's surplus offset is shown
+  as a note only (golden cases G12 and G13 test the app's result).
+- The what-if simulator's hypothetical debts have no "due now" amount, and
+  the API summary does not return the calculation status yet.
 
 ## Integrations that need credentials
 
