@@ -9,6 +9,26 @@ The feature's own working notes (decisions taken while building it, per
 feature) are in `docs/zakat/PROGRESS.md`; the original brief is
 `docs/zakat/TASK.md`.
 
+## Research and sources
+
+The research the rulebook and the calculator follow is in
+`docs/zakat/research/` (a copy; the rulebook stays the only source of
+rulings in code):
+
+- Read first: [computational master spec](../zakat/research/ZAKAT_COMPUTATIONAL_MASTER_SPEC.md),
+  [policy matrix](../zakat/research/ZAKAT_POLICY_MATRIX.md).
+- For coding: [calculation algorithms](../zakat/research/ZAKAT_CALCULATION_ALGORITHMS.md)
+  (ALG-HAWL-01/02, ALG-STATUS-01), [data requirements in Sure](../zakat/research/ZAKAT_SURE_DATA_REQUIREMENTS.md).
+- Gaps and readiness: [policy gaps](../zakat/research/ZAKAT_POLICY_GAPS.md),
+  [implementation readiness](../zakat/research/ZAKAT_IMPLEMENTATION_READINESS.md).
+- Sources: [master reference v0.7](../zakat/research/ZAKAT_MASTER_REFERENCE_v0.7.md),
+  [comparative research](../zakat/research/ZAKAT_COMPARATIVE_RESEARCH.md),
+  [scholar answers of 4 Dec 2026](../zakat/research/SCHOLAR_ANSWERS_2026-12-04.md),
+  [evidence register](../zakat/research/EVIDENCE_REGISTER.md).
+- The team's summary of the rulings per methodology: `docs/zakat/rulings.md`.
+
+The research's policy `ps_local_v1` is the methodology `palestine` here.
+
 ## Principles (load-bearing)
 
 1. **The rulebook is the only source of rulings.** `config/zakat/rulebook.yml`
@@ -18,9 +38,11 @@ feature) are in `docs/zakat/PROGRESS.md`; the original brief is
    ruling, a school position or a reference anywhere else. Add a rule only
    with a reference that states it.
 2. **Unverified questions are not rulings.** Questions the rulebook does not
-   cover (`Zakat::SCHOLAR_CHOICES`: minors' accounts, receivables, valuing
-   trade goods, Nisab for the whole Hawl, paying in advance) are plain member
-   choices, labelled "not covered by the rulebook; decide with your scholar".
+   cover (`Zakat.open_scholar_choices`: minors' accounts, valuing trade goods,
+   paying in advance) are plain member choices, labelled "not covered by the
+   rulebook; decide with your scholar". A rule where a methodology holds no
+   position (rulebook v2: restricted funds for the four schools) is the
+   member's choice too, and stays missing information until made.
 3. **Nothing is assumed Zakatable.** Homes and vehicles are excluded by
    default, commercial property and "other assets" need the member's
    classification, retirement and restricted accounts count only once the
@@ -196,6 +218,10 @@ Schemas `Zakat*` in `spec/swagger_helper.rb`; docs in `docs/api/openapi.yaml`.
   guests).
 - Assistant: `test/models/assistant/function/zakat_tools_test.rb`; mailer and
   job: `test/mailers/zakat_mailer_test.rb`, `test/jobs/zakat_reminders_job_test.rb`.
+- Golden scenarios: `test/models/zakat/golden_scenarios_test.rb` ports the
+  research's golden cases (policy `ps_local_v1` runs as `palestine`) and the
+  addendum table, for every methodology. Where the app differs by a
+  documented approximation, the test checks the app's result and says why.
 - Run `bin/rails test test/models/zakat test/controllers/zakat test/controllers/api/v1/zakat`
   while working. On a machine with a small Postgres lock table, use
   `PARALLEL_WORKERS=4`.
