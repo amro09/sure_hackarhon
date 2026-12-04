@@ -1,0 +1,107 @@
+<% content_for :title, t(".title") %>
+<% simulation = @simulation %>
+<% currency = zakat_profile.currency %>
+<% real = simulation.real %>
+<% simulated = simulation.simulated %>
+<% extras = simulation.extras + Array.new([ 2, Zakat::Simulation::MAX_EXTRA - simulation.extras.size ].min) { nil } %>
+
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle") %>
+  <%= render DS::Alert.new(variant: :info, message: t(".nothing_saved")) %>
+
+  <% if simulation.errors.any? %>
+    <%= render DS::Alert.new(variant: :error, title: t(".errors_title"), message: simulation.errors.map { |error| t(".errors.#{error}") }.to_sentence) %>
+  <% end %>
+
+  <% if simulation.active? %>
+    <%= render DS::Card.new(class: "space-y-3") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".results_title") %></h2>
+      <%= render DS::Table.new(rows: %i[total_assets total_deductions net_wealth nisab zakat_due], label: t(".results_title")) do |table| %>
+        <% table.with_column(t(".figure")) { |key| t(".figures.#{key}") } %>
+        <% table.with_column(t(".real"), numeric: true, class: "privacy-sensitive") { |key| zakat_money(real.public_send(key), currency) } %>
+        <% table.with_column(t(".simulated"), numeric: true, class: "privacy-sensitive") { |key| zakat_money(simulated.public_send(key), currency) } %>
+        <% table.with_column(t(".change"), numeric: true, class: "privacy-sensitive") do |key| %>
+          <% before = real.public_send(key) %>
+          <% after = simulated.public_send(key) %>
+          <%= zakat_change(before && after && (after - before), currency) %>
+        <% end %>
+      <% end %>
+      <% if simulated.blocking_missing? %>
+        <p class="text-xs text-warning"><%= t(".incomplete") %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Section.new(title: t(".schools_title"), count: simulation.schools.size) do %>
+    <%= render DS::Table.new(rows: simulation.schools, inset: true, label: t(".schools_title")) do |table| %>
+      <% table.with_column(t(".school")) do |comparison| %>
+        <span class="<%= "font-medium" if comparison.methodology == zakat_profile.methodology || comparison.methodology == zakat_profile.custom_base_methodology %>"><%= t("zakat.methodologies.#{comparison.methodology}") %></span>
+      <% end %>
+      <% table.with_column(t(".figures.total_assets"), numeric: true, class: "privacy-sensitive") { |comparison| zakat_money(comparison.result.total_assets, currency) } %>
+      <% table.with_column(t(".figures.total_deductions"), numeric: true, class: "privacy-sensitive") { |comparison| zakat_money(comparison.result.total_deductions, currency) } %>
+      <% table.with_column(t(".figures.zakat_due"), numeric: true, class: "privacy-sensitive") { |comparison| zakat_money(comparison.result.zakat_due, currency) } %>
+      <% table.with_column(t(".change_vs_real"), numeric: true, class: "privacy-sensitive") { |comparison| zakat_change(comparison.change, currency) } %>
+    <% end %>
+    <p class="px-4 pb-4 text-xs text-secondary"><%= t(".schools_note") %></p>
+  <% end %>
+
+  <%= styled_form_with url: zakat_simulation_path, method: :get, scope: :simulation, class: "space-y-6", data: { turbo_frame: "_top" } do |f| %>
+    <%= render DS::Card.new(class: "space-y-4") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".prices_title") %></h2>
+      <%= f.fields_for :prices, OpenStruct.new(simulation.prices.transform_values { |value| value.to_s("F") }) do |pf| %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <% %w[gold silver].each do |metal| %>
+            <% price = real.prices[metal] %>
+            <%= pf.number_field metal, min: 0, step: "0.0001",
+                  label: t(".price_label", metal: t("zakat.metals.#{metal}"), currency: currency),
+                  placeholder: price.missing? ? t("zakat.shared.price_source.missing") : price.per_gram.to_s("F") %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= render DS::Card.new(class: "space-y-4") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".items_title") %></h2>
+      <p class="text-xs text-secondary"><%= t(".items_help") %></p>
+      <% if simulation.items.any? %>
+        <%= render DS::Table.new(rows: simulation.items, label: t(".items_title")) do |table| %>
+          <% table.with_column(t(".name")) do |item| %>
+            <p class="text-sm text-primary"><%= item.name %></p>
+            <p class="text-xs text-secondary"><%= t("zakat.categories.#{item.category}") %></p>
+          <% end %>
+          <% table.with_column(t(".current_value"), numeric: true, class: "privacy-sensitive") { |item| zakat_money(item.value, currency) } %>
+          <% table.with_column(t(".what_if_value"), numeric: true) do |item| %>
+            <%= number_field_tag "simulation[item_values][#{item.key}]", simulation.item_values[item.key]&.to_s("F"),
+                  id: nil, autocomplete: "off", min: 0, step: "0.01", aria: { label: t(".what_if_for", name: item.name) },
+                  class: "rounded-lg border border-primary px-3 py-1.5 text-sm bg-container text-primary w-36 text-right privacy-sensitive" %>
+          <% end %>
+        <% end %>
+      <% else %>
+        <p class="text-sm text-secondary"><%= t(".no_items") %></p>
+      <% end %>
+    <% end %>
+
+    <%= render DS::Card.new(class: "space-y-4") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".extras_title") %></h2>
+      <p class="text-xs text-secondary"><%= t(".extras_help", currency: currency) %></p>
+      <% extras.each_with_index do |extra, index| %>
+        <%= f.fields_for :extras, OpenStruct.new(name: extra&.name, kind: extra&.kind, amount: extra&.amount&.to_s("F"), due_within_year: extra&.due_within_year&.to_s("F")), index: index do |ef| %>
+          <fieldset class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <legend class="sr-only"><%= t(".extra_legend", number: index + 1) %></legend>
+            <%= ef.text_field :name, maxlength: 100, label: t(".extra_name") %>
+            <%= ef.select :kind, Zakat::Simulation::EXTRA_KINDS.map { |kind| [ t("zakat.categories.#{kind}"), kind ] }, { label: t(".extra_kind") } %>
+            <%= ef.number_field :amount, min: 0, step: "0.01", label: t(".extra_amount") %>
+            <%= ef.number_field :due_within_year, min: 0, step: "0.01", label: t(".extra_due") %>
+          </fieldset>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <div class="flex justify-end gap-2">
+      <%= render DS::Link.new(text: t(".reset"), href: zakat_simulation_path, variant: "secondary") %>
+      <%= render DS::Button.new(text: t(".run"), type: :submit, icon: "flask-conical") %>
+    </div>
+  <% end %>
+
+  <%= render "zakat/shared/disclaimer" %>
+</div>

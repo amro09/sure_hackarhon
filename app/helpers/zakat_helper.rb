@@ -8,6 +8,7 @@ module ZakatHelper
       { key: :hawl, path: zakat_hawl_path },
       { key: :payments, path: zakat_payments_path },
       { key: :history, path: zakat_calculations_path },
+      { key: :simulation, path: zakat_simulation_path },
       { key: :settings, path: edit_zakat_profile_path }
     ]
   end
@@ -122,6 +123,13 @@ module ZakatHelper
     return :paid if calculation.fully_paid? || calculation.zakat_due.zero?
 
     calculation.paid_amount.positive? ? :partly_paid : :unpaid
+  end
+
+  # A signed difference, or "unknown" when either side is.
+  def zakat_change(amount, currency)
+    return t("zakat.shared.unknown") if amount.nil?
+
+    "#{'+' if amount.positive?}#{zakat_money(amount, currency)}"
   end
 
   def zakat_rule_source(rule)

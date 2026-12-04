@@ -513,6 +513,7 @@ Rails.application.routes.draw do
     resource :hawl, only: :show
     resource :calendar_feed, only: %i[create destroy]
     resources :payments, only: %i[index new create destroy]
+    resource :simulation, only: :show
     resources :calculations, only: %i[index show create destroy] do
       get :print, on: :member
     end

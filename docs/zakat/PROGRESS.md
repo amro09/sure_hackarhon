@@ -18,8 +18,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 8. AI Zakat assistant | done | 1d98aa575 |
 | 9. Smart notifications | done | 01e973ce9 |
 | 10. Payments and tracking | done | f819efb00 |
-| 11. Reports and history | done | see git log |
-| 12. What-if simulator | not started | |
+| 11. Reports and history | done | 5e37df829 |
+| 12. What-if simulator | done | see git log |
 | API `/api/v1/zakat` | not started | |
 | Final verification, guide, push, report | not started | |
 
@@ -147,6 +147,13 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   comment) with built-in Helvetica so output does not depend on system
   fonts. Characters outside Windows-1252 become "?", and the PDF then says the
   print view shows them; references are listed by publisher and address.
+- Simulator: a GET form, so a simulation is a URL and can never write. The
+  school comparison applies each preset's rules from the rulebook to the
+  same simulated inputs, keeping the member's Nisab basis and their answers
+  to questions the rulebook does not cover. Hypothetical gold and silver are
+  valued by amount and treated as savings (not jewellery); hypothetical
+  receivables as expected to be repaid; hypothetical business stock as
+  trade goods.
 
 ## Feature log
 
@@ -346,6 +353,18 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   (blocked save, report contents, print layout, PDF text via pdf-reader, CSV,
   save once, delete keeps payments, isolation). Zakat suite: 201 runs, 0
   failures.
+
+### 12. What-if simulator
+- `Zakat::Simulation` (parses and bounds the inputs, then runs the existing
+  calculator with overrides: line values, hypothetical items, prices, and
+  each school's rules) and `Zakat::SimulationsController#show`.
+- `/zakat/simulation`: real vs simulated figures with the change, the four
+  schools side by side with the change versus the real figure, and the
+  form (prices, a what-if value per item, up to ten hypothetical items).
+- Tests: `simulation_test.rb` (no inputs, line value, hypothetical wealth
+  and debt, prices and Nisab, four schools, invalid input, every table's row
+  count and the profile and entry attributes unchanged after a simulation),
+  `simulations_controller_test.rb`. Zakat suite: 207 runs, 0 failures.
 
 ## Blocked
 

@@ -361,6 +361,54 @@ en:
         figure: Figure
         change: Change
         pdf_characters_replaced: Some characters cannot be shown in this PDF and appear as "?". The print view shows them all.
+    simulations:
+      show:
+        title: What if
+        subtitle: Try other values, prices and wealth, and compare the four schools on the same inputs.
+        nothing_saved: This is a simulation. Nothing you enter here is saved or changes your records.
+        errors_title: Some values were left out
+        errors:
+          item_value: a value that is not a positive number
+          price: a price that is not above zero
+          extra: an amount that is not a positive number
+          kind: an unknown kind of wealth
+        results_title: Your methodology, real and simulated
+        figure: Figure
+        real: Real
+        simulated: Simulated
+        change: Change
+        figures:
+          total_assets: Zakatable assets
+          total_deductions: Debts deducted
+          net_wealth: Net Zakatable wealth
+          nisab: Nisab
+          zakat_due: Zakat due
+        incomplete: Some information is still missing, so the simulated figures may be incomplete.
+        schools_title: The four schools on the same inputs
+        school: School
+        change_vs_real: Change versus your real figure
+        schools_note: >-
+          Each school's positions come from the rulebook. Your Nisab basis and
+          your answers to questions the rulebook does not cover stay the same
+          in every column.
+        prices_title: Metal prices
+        price_label: "%{metal} price per gram (%{currency})"
+        items_title: Your wealth and debts
+        items_help: Leave a value empty to keep the real one.
+        name: Name
+        current_value: Real value
+        what_if_value: What-if value
+        what_if_for: What-if value for %{name}
+        no_items: Nothing to change yet. Add accounts or wealth to see them here.
+        extras_title: Hypothetical wealth and debts
+        extras_help: Amounts in %{currency}. "Due within the year" applies only to long-term debts.
+        extra_legend: Hypothetical item %{number}
+        extra_name: Name
+        extra_kind: Kind
+        extra_amount: Amount
+        extra_due: Due within the year
+        reset: Reset
+        run: Run simulation
     beneficiary_categories:
       poor: The poor (al-fuqara)
       needy: The needy (al-masakin)
@@ -610,6 +658,7 @@ en:
         hawl: Hawl
         payments: Payments
         history: History
+        simulation: What if
         settings: Settings
       price_source:
         live: "%{provider} · %{pair} · %{date}"
