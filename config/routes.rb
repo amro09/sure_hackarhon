@@ -896,6 +896,15 @@ Rails.application.routes.draw do
         patch :acknowledge, on: :member
       end
       resources :push_subscriptions, only: [ :create, :destroy ]
+
+      # Smart Zakat (preview): the caller's own Zakat data only.
+      namespace :zakat do
+        resource :summary, only: [ :show ]
+        resources :calculations, only: [ :index, :show ]
+        resources :payments, only: [ :index, :create ]
+        resources :manual_assets, only: [ :index, :show, :create, :update, :destroy ]
+      end
+
       resource :family_settings, only: [ :show ], controller: :family_settings
       post :sync, to: "sync#create", as: :sync_job
       resources :syncs, only: [ :index, :show ] do

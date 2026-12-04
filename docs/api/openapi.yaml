@@ -4023,6 +4023,495 @@ components:
           "$ref": "#/components/schemas/Money"
         liabilities:
           "$ref": "#/components/schemas/Money"
+    ZakatLine:
+      type: object
+      required:
+      - name
+      - source
+      - category
+      - side
+      - included
+      - decided_by
+      - decided_by_type
+      - reason
+      - approximation
+      properties:
+        name:
+          type: string
+        source:
+          type: string
+          enum:
+          - automatic
+          - manual
+          description: 'automatic: read from an account; manual: entered for Zakat'
+        category:
+          type: string
+        side:
+          type: string
+          enum:
+          - asset
+          - liability
+        value:
+          type: number
+          nullable: true
+          description: Value in the profile currency; null when it could not be converted
+        counted:
+          type: number
+          nullable: true
+          description: Amount counted as Zakatable or deducted
+        included:
+          type: boolean
+        decided_by:
+          type: string
+          description: The rulebook rule or constant, member choice or app default
+            that decided the line
+        decided_by_type:
+          type: string
+          enum:
+          - rulebook_rule
+          - rulebook_constant
+          - member_choice
+          - member_choice_not_covered_by_rulebook
+          - app_default_not_a_ruling
+        reason:
+          type: string
+        approximation:
+          type: boolean
+    ZakatMetalPrice:
+      type: object
+      description: 'Either { missing: true } or the price per gram with its source'
+      properties:
+        missing:
+          type: boolean
+        per_gram:
+          type: number
+        source:
+          type: string
+          enum:
+          - live
+          - manual
+          - simulation
+        provider:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+    ZakatSummary:
+      type: object
+      required:
+      - disclaimer
+      - currency
+      - date
+      - methodology
+      - rulebook_version
+      - rules
+      - nisab_basis
+      - hawl
+      - prices
+      - nisab
+      - total_assets
+      - total_deductions
+      - net_wealth
+      - above_nisab
+      - rate
+      - zakat_due
+      - complete
+      - assets
+      - debts
+      - missing_information
+      properties:
+        disclaimer:
+          type: string
+          description: The figure is an estimate under the member's settings; not
+            a fatwa
+        currency:
+          type: string
+        date:
+          type: string
+          format: date
+        methodology:
+          type: string
+        custom_base:
+          type: string
+          nullable: true
+        rulebook_version:
+          type: integer
+        rules:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              title:
+                type: string
+                nullable: true
+              applied:
+                type: string
+              held_by:
+                type: array
+                items:
+                  type: string
+              contemporary:
+                type: boolean
+        nisab_basis:
+          type: string
+        hawl:
+          type: object
+          properties:
+            status:
+              type: string
+              enum:
+              - not_started
+              - in_progress
+              - due
+            start_on:
+              type: string
+              format: date
+              nullable: true
+            start_hijri:
+              type: string
+              nullable: true
+            due_on:
+              type: string
+              format: date
+              nullable: true
+            due_hijri:
+              type: string
+              nullable: true
+            days_left:
+              type: integer
+              nullable: true
+        prices:
+          type: object
+          properties:
+            gold:
+              "$ref": "#/components/schemas/ZakatMetalPrice"
+            silver:
+              "$ref": "#/components/schemas/ZakatMetalPrice"
+        nisab:
+          type: number
+          nullable: true
+          description: Null when the Nisab metal has no price
+        total_assets:
+          type: number
+        total_deductions:
+          type: number
+        net_wealth:
+          type: number
+        above_nisab:
+          type: boolean
+          nullable: true
+        rate:
+          type: number
+        zakat_due:
+          type: number
+          nullable: true
+          description: Null when it cannot be computed (for example a missing metal
+            price)
+        complete:
+          type: boolean
+        assets:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ZakatLine"
+        debts:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ZakatLine"
+        missing_information:
+          type: array
+          items:
+            type: object
+            required:
+            - message
+            - blocking
+            properties:
+              message:
+                type: string
+              blocking:
+                type: boolean
+    ZakatCalculation:
+      type: object
+      required:
+      - id
+      - hawl_start_on
+      - hawl_end_on
+      - hijri_label
+      - methodology
+      - rulebook_version
+      - nisab_basis
+      - currency
+      - gold_price_per_gram
+      - silver_price_per_gram
+      - price_source
+      - prices_on
+      - nisab_amount
+      - total_assets
+      - total_deductions
+      - net_wealth
+      - rate
+      - zakat_due
+      - paid
+      - remaining
+      - fully_paid
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        hawl_start_on:
+          type: string
+          format: date
+        hawl_end_on:
+          type: string
+          format: date
+        hijri_label:
+          type: string
+        methodology:
+          type: string
+          enum:
+          - hanafi
+          - maliki
+          - shafii
+          - hanbali
+          - custom
+        rulebook_version:
+          type: integer
+        nisab_basis:
+          type: string
+          enum:
+          - gold
+          - silver
+        currency:
+          type: string
+        gold_price_per_gram:
+          type: string
+          description: Decimal as a string
+        silver_price_per_gram:
+          type: string
+        price_source:
+          type: string
+        prices_on:
+          type: string
+          format: date
+        nisab_amount:
+          type: string
+        total_assets:
+          type: string
+        total_deductions:
+          type: string
+        net_wealth:
+          type: string
+        rate:
+          type: string
+        zakat_due:
+          type: string
+        paid:
+          type: string
+          description: Sum of payments linked to this record
+        remaining:
+          type: string
+        fully_paid:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ZakatCalculationDetail:
+      allOf:
+      - "$ref": "#/components/schemas/ZakatCalculation"
+      - type: object
+        required:
+        - rules
+        - breakdown
+        - steps
+        - prices
+        properties:
+          rules:
+            type: object
+            additionalProperties:
+              type: string
+            description: Resolved rule options when the record was saved
+          breakdown:
+            type: array
+            items:
+              type: object
+            description: Every line as saved
+          steps:
+            type: array
+            items:
+              type: object
+          prices:
+            type: object
+            description: 'Price snapshot: source, provider, pair and date per metal'
+    ZakatCalculationCollection:
+      type: object
+      required:
+      - calculations
+      properties:
+        calculations:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ZakatCalculation"
+    ZakatPayment:
+      type: object
+      required:
+      - id
+      - amount
+      - currency
+      - paid_on
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        calculation_id:
+          type: string
+          format: uuid
+          nullable: true
+        transaction_id:
+          type: string
+          format: uuid
+          nullable: true
+        amount:
+          type: string
+        currency:
+          type: string
+        paid_on:
+          type: string
+          format: date
+        beneficiary:
+          type: string
+          nullable: true
+        beneficiary_category:
+          type: string
+          nullable: true
+          enum:
+          - poor
+          - needy
+          - administrators
+          - reconciliation_of_hearts
+          - freeing_captives
+          - debtors
+          - cause_of_allah
+          - wayfarer
+          -
+          description: One of the eight categories of Zakat recipients (Qur'an 9:60)
+        note:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ZakatPaymentCollection:
+      type: object
+      required:
+      - payments
+      - pagination
+      properties:
+        payments:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ZakatPayment"
+        pagination:
+          "$ref": "#/components/schemas/Pagination"
+    ZakatManualAsset:
+      type: object
+      required:
+      - id
+      - name
+      - kind
+      - liability
+      - currency
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - cash
+          - gold
+          - silver
+          - stocks
+          - investment
+          - business_inventory
+          - commercial_real_estate
+          - receivable
+          - other_asset
+          - short_term_debt
+          - long_term_debt
+        liability:
+          type: boolean
+        amount:
+          type: string
+          nullable: true
+        currency:
+          type: string
+        weight_grams:
+          type: string
+          nullable: true
+        purity:
+          type: string
+          nullable: true
+          description: Fraction of pure metal, e.g. 0.875 for 21k
+        usage:
+          type: string
+          nullable: true
+          enum:
+          - investment
+          - personal_jewelry
+          - trade
+          - trade_waiting
+          -
+        collectability:
+          type: string
+          nullable: true
+          enum:
+          - expected
+          - doubtful
+          -
+        due_within_year_amount:
+          type: string
+          nullable: true
+        acquired_on:
+          type: string
+          format: date
+          nullable: true
+        valued_on:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ZakatManualAssetCollection:
+      type: object
+      required:
+      - manual_assets
+      properties:
+        manual_assets:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ZakatManualAsset"
     SuccessMessage:
       type: object
       required:
@@ -4111,6 +4600,10 @@ components:
           - taggings
           - merchants
           - family_merchant_associations
+          - zakat_account_settings
+          - zakat_manual_assets
+          - zakat_calculations
+          - zakat_payments
           - provider_items
           - active_storage_attachments
           - plaid_items
@@ -4209,6 +4702,18 @@ components:
               type: integer
               minimum: 0
             family_merchant_associations:
+              type: integer
+              minimum: 0
+            zakat_account_settings:
+              type: integer
+              minimum: 0
+            zakat_manual_assets:
+              type: integer
+              minimum: 0
+            zakat_calculations:
+              type: integer
+              minimum: 0
+            zakat_payments:
               type: integer
               minimum: 0
             provider_items:
@@ -11748,3 +12253,344 @@ paths:
           description: missing or invalid credentials (default configuration)
         '403':
           description: insufficient scope
+  "/api/v1/zakat/summary":
+    get:
+      summary: Retrieve the caller's Zakat estimate
+      tags:
+      - Zakat
+      description: 'Preview feature. The caller''s own estimate as the Zakat dashboard
+        shows it: rules applied, Hawl, prices with their source, Nisab, every line
+        with what decided it, and missing information. An estimate under the member''s
+        settings, not a fatwa.'
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: summary retrieved
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatSummary"
+        '403':
+          description: preview features are off
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '404':
+          description: Zakat is not set up yet
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/zakat/calculations":
+    get:
+      summary: List saved yearly Zakat records
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: yearly records listed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatCalculationCollection"
+  "/api/v1/zakat/calculations/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Yearly record ID
+      schema:
+        type: string
+    get:
+      summary: Retrieve a saved yearly Zakat record
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: yearly record retrieved
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatCalculationDetail"
+        '404':
+          description: yearly record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/zakat/payments":
+    get:
+      summary: List recorded Zakat payments
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      parameters:
+      - name: calculation_id
+        in: query
+        format: uuid
+        required: false
+        description: Only payments linked to this yearly record
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: 'Page number (default: 1)'
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: 'Items per page (default: 25, max: 100; larger values are capped
+          at 100)'
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: payments listed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatPaymentCollection"
+        '422':
+          description: invalid filter
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    post:
+      summary: Record a Zakat payment
+      tags:
+      - Zakat
+      description: 'Record only: the app moves no money. A payment may settle one
+        of the caller''s yearly records and may point at a transaction the caller
+        can see; when amount is left out it is taken from that transaction.'
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '201':
+          description: payment recorded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatPayment"
+        '403':
+          description: guests cannot record payments
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: validation error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payment:
+                  type: object
+                  properties:
+                    amount:
+                      type: number
+                      description: Amount paid (required unless transaction_id is
+                        given)
+                    currency:
+                      type: string
+                      description: Defaults to the yearly record's, else the profile's
+                        currency
+                    paid_on:
+                      type: string
+                      format: date
+                      description: Defaults to the transaction date when transaction_id
+                        is given
+                    calculation_id:
+                      type: string
+                      format: uuid
+                      description: Yearly record this payment settles
+                    transaction_id:
+                      type: string
+                      format: uuid
+                      description: Transaction that records the payment
+                    beneficiary:
+                      type: string
+                    beneficiary_category:
+                      type: string
+                      description: One of the eight categories of Qur'an 9:60
+                    note:
+                      type: string
+              required:
+              - payment
+        required: true
+  "/api/v1/zakat/manual_assets":
+    get:
+      summary: List manual Zakat entries
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: manual entries listed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatManualAssetCollection"
+    post:
+      summary: Create a manual Zakat entry
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '201':
+          description: manual entry created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatManualAsset"
+        '422':
+          description: validation error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                manual_asset:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    kind:
+                      type: string
+                      description: cash, gold, silver, stocks, investment, business_inventory,
+                        commercial_real_estate, receivable, other_asset, short_term_debt
+                        or long_term_debt
+                    amount:
+                      type: number
+                      description: Required except for gold and silver given by weight
+                    currency:
+                      type: string
+                      description: Defaults to the profile currency
+                    weight_grams:
+                      type: number
+                      description: Gold and silver only
+                    purity:
+                      type: number
+                      description: Gold and silver only; fraction of pure metal
+                    usage:
+                      type: string
+                      description: investment, personal_jewelry (metals only), trade
+                        or trade_waiting
+                    collectability:
+                      type: string
+                      description: 'Receivables only: expected or doubtful'
+                    due_within_year_amount:
+                      type: number
+                      description: Long-term debts only
+                    acquired_on:
+                      type: string
+                      format: date
+                    valued_on:
+                      type: string
+                      format: date
+                    note:
+                      type: string
+                  required:
+                  - name
+                  - kind
+              required:
+              - manual_asset
+        required: true
+  "/api/v1/zakat/manual_assets/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Manual entry ID
+      schema:
+        type: string
+    get:
+      summary: Retrieve a manual Zakat entry
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      responses:
+        '200':
+          description: manual entry retrieved
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatManualAsset"
+        '404':
+          description: manual entry not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update a manual Zakat entry
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: manual entry updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ZakatManualAsset"
+        '422':
+          description: validation error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                manual_asset:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    amount:
+                      type: number
+                    note:
+                      type: string
+              required:
+              - manual_asset
+        required: true
+    delete:
+      summary: Delete a manual Zakat entry
+      tags:
+      - Zakat
+      security:
+      - apiKeyAuth: []
+      responses:
+        '204':
+          description: manual entry deleted
