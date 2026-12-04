@@ -1,0 +1,40 @@
+# Everything the Zakat dashboard shows for one member, read once per request.
+class Zakat::Dashboard
+  attr_reader :profile, :date
+
+  def initialize(profile, date: Date.current)
+    @profile = profile
+    @date = date
+  end
+
+  def rulebook
+    profile.rulebook
+  end
+
+  def rules
+    @rules ||= profile.resolved_rules
+  end
+
+  def prices
+    @prices ||= profile.metal_prices(date: date)
+  end
+
+  def nisab_price
+    prices[profile.nisab_basis]
+  end
+
+  def nisab_grams
+    rulebook.nisab_grams(profile.nisab_basis)
+  end
+
+  # nil when the basis metal has no price: the Nisab is then unknown, never zero.
+  def nisab_money
+    return nil if nisab_price.missing?
+
+    Money.new(nisab_price.per_gram * nisab_grams, profile.currency)
+  end
+
+  def hijri_today
+    Zakat::HijriDate.from_date(date)
+  end
+end

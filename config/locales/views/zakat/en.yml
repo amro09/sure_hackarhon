@@ -1,0 +1,143 @@
+---
+en:
+  zakat:
+    methodologies:
+      hanafi: Hanafi
+      maliki: Maliki
+      shafii: Shafi'i
+      hanbali: Hanbali
+      custom: Custom
+      custom_based_on: Custom (based on %{base})
+    nisab_bases:
+      gold: gold
+      silver: silver
+    rules:
+      contemporary: contemporary opinion
+      jewelry_personal_use:
+        title: Gold and silver jewellery worn for personal use
+        options:
+          zakatable: Zakatable
+          exempt: Exempt
+      debt_deduction:
+        title: Deducting your debts
+        options:
+          full: Deduct all debts
+          due_within_year: Deduct only what falls due within the coming year
+          none: Do not deduct debts
+      combine_for_nisab:
+        title: Combining gold, silver and money to reach Nisab
+        options:
+          "true": Combine them
+          "false": Test gold and silver separately
+      acquired_during_hawl:
+        title: Money acquired during the Hawl (salary, gift, inheritance)
+        options:
+          join_hawl: Joins the existing Hawl
+          separate_hawl: Starts its own Hawl
+      trade_goods_waiting:
+        title: Trade goods held while waiting for a better price
+        options:
+          annual: Valued every year
+          on_sale: Zakat paid once, after selling
+    hijri:
+      format: "%{day} %{month} %{year} AH"
+      months:
+        muharram: Muharram
+        safar: Safar
+        rabi_al_awwal: Rabi al-Awwal
+        rabi_al_akhir: Rabi al-Akhir
+        jumada_al_ula: Jumada al-Ula
+        jumada_al_akhirah: Jumada al-Akhirah
+        rajab: Rajab
+        shaban: Sha'ban
+        ramadan: Ramadan
+        shawwal: Shawwal
+        dhu_al_qadah: Dhu al-Qa'dah
+        dhu_al_hijjah: Dhu al-Hijjah
+    shared:
+      disclaimer: >-
+        This figure is an estimate under the settings you chose. It is not a
+        fatwa and is not approved or certified by any religious authority.
+        Consult a qualified scholar about your own situation.
+      hijri_note: >-
+        Hijri dates use the tabular (arithmetic) Islamic calendar. They can
+        differ by a day or two from moon sighting or the Umm al-Qura calendar.
+      setup_first: Choose your Zakat settings first.
+      no_date: no date
+      not_covered: Not covered by the rulebook; decide with your scholar.
+      nav:
+        label: Zakat sections
+        dashboard: Dashboard
+        settings: Settings
+      price_source:
+        live: "%{provider} · %{pair} · %{date}"
+        manual: Your price · %{date}
+        simulation: Simulated price
+        missing: Price missing
+    show:
+      page_title: Zakat
+      title: Zakat
+      subtitle: Your own Zakat estimate, from the accounts you hold and the wealth you add.
+      empty:
+        title: Set up your Zakat
+        description: >-
+          Choose a methodology and a Nisab basis to begin. Your Zakat is
+          calculated from your own share of your accounts; other members of
+          your household do not see it.
+        cta: Choose settings
+    dashboard:
+      overview:
+        label: Zakat overview
+        nisab: Current Nisab (%{basis})
+        nisab_missing: Price missing
+        nisab_grams: "%{grams} g"
+        methodology: Methodology
+        rulebook_version: Rulebook version %{version}
+        today: Today
+        prices_missing_title: A metal price is missing
+        prices_missing_body: >-
+          No live price was found and you have not entered one. Add a price
+          per gram in Settings; until then the Nisab is unknown and a final
+          calculation cannot be saved.
+    profiles:
+      new:
+        title: Zakat settings
+        subtitle: These choices decide how your Zakat is estimated. You can change them later.
+      edit:
+        title: Zakat settings
+        subtitle: Changes apply to new estimates. Saved yearly records keep the settings they were made with.
+      create:
+        created: Zakat settings saved.
+      update:
+        updated: Zakat settings updated.
+      form:
+        errors_title: Please check these settings
+        choose: Choose…
+        same_as_base: Same as the base school
+        methodology_heading: Methodology
+        methodology: School of jurisprudence
+        methodology_help: >-
+          Each school's position on each disputed question comes from the
+          app's rulebook, with its references. There is no default: pick the
+          one you follow.
+        custom_heading: Custom rules
+        custom_help: >-
+          Only used when the methodology is Custom. Start from a school, then
+          change any disputed rule to another option the rulebook lists. Each
+          option shows which schools hold it.
+        custom_base: Base school
+        nisab_heading: Nisab and currency
+        nisab_basis: Nisab basis
+        nisab_basis_help: The Nisab is the minimum wealth on which Zakat is due.
+        nisab_basis_option:
+          gold: Gold (%{grams} g)
+          silver: Silver (%{grams} g)
+        currency: Currency
+        currency_help: Your Zakat is calculated and shown in this currency.
+        hawl_heading: Hawl (Zakat year)
+        hawl_start_on: Hawl start date
+        hawl_start_on_help: >-
+          The day your wealth first reached Nisab. Your Zakat falls due one
+          Hijri year later. Leave it empty if you don't know yet.
+        cancel: Cancel
+        save: Save settings

@@ -1,0 +1,39 @@
+<%# locals: (dashboard:) %>
+<% profile = dashboard.profile %>
+<% nisab = dashboard.nisab_money %>
+
+<section class="grid grid-cols-1 @2xl:grid-cols-3 gap-3" aria-label="<%= t("zakat.dashboard.overview.label") %>">
+  <%= render DS::Card.new do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.nisab", basis: t("zakat.nisab_bases.#{profile.nisab_basis}")) %></p>
+    <% if nisab %>
+      <p class="text-2xl font-medium text-primary tabular-nums mt-2 privacy-sensitive"><%= format_money(nisab) %></p>
+    <% else %>
+      <p class="text-2xl font-medium text-warning mt-2"><%= t("zakat.dashboard.overview.nisab_missing") %></p>
+    <% end %>
+    <p class="text-xs text-secondary mt-1">
+      <%= t("zakat.dashboard.overview.nisab_grams", grams: dashboard.nisab_grams.to_i) %> ·
+      <%= zakat_price_source(dashboard.nisab_price) %>
+    </p>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.methodology") %></p>
+    <p class="text-lg font-medium text-primary mt-2"><%= zakat_methodology_label(profile) %></p>
+    <p class="text-xs text-secondary mt-1"><%= t("zakat.dashboard.overview.rulebook_version", version: dashboard.rulebook.version) %></p>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.today") %></p>
+    <p class="text-lg font-medium text-primary mt-2"><%= dashboard.hijri_today %></p>
+    <p class="text-xs text-secondary mt-1"><%= format_date(dashboard.date, :long) %></p>
+    <div class="mt-2"><%= render "zakat/shared/hijri_note" %></div>
+  <% end %>
+</section>
+
+<% if dashboard.prices.missing_metals.any? %>
+  <%= render DS::Alert.new(
+    variant: :warning,
+    title: t("zakat.dashboard.overview.prices_missing_title"),
+    message: t("zakat.dashboard.overview.prices_missing_body")
+  ) %>
+<% end %>

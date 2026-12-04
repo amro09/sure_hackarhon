@@ -16,6 +16,12 @@ en:
       view_budget: View full budget
       empty_body: Set a monthly spending target and per-category limits to see how this month is tracking.
       set_up: Set up this month's budget
+    zakat_card:
+      title: Zakat
+      body_setup: Estimate the Zakat on your own share of your accounts, under the school you follow.
+      body_ready: Your Zakat dashboard, Hawl and payments.
+      setup: Set up Zakat
+      open: Open Zakat
     goals_card:
       title: Your goals
       currency_warning:

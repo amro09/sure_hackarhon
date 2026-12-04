@@ -1,0 +1,61 @@
+<%# locals: (profile:) %>
+<% rulebook = profile.rulebook %>
+
+<%= styled_form_with model: profile, url: zakat_profile_path, method: (profile.persisted? ? :patch : :post), class: "space-y-6" do |f| %>
+  <% if profile.errors.any? %>
+    <%= render DS::Alert.new(variant: :error, title: t("zakat.profiles.form.errors_title"), message: profile.errors.full_messages.to_sentence) %>
+  <% end %>
+
+  <%= render DS::Card.new(class: "space-y-4") do %>
+    <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.methodology_heading") %></h2>
+    <%= f.select :methodology,
+          rulebook.methodologies.map { |m| [ t("zakat.methodologies.#{m}"), m ] },
+          { label: t("zakat.profiles.form.methodology"), prompt: t("zakat.profiles.form.choose"), required: true,
+            help_text: t("zakat.profiles.form.methodology_help") },
+          { required: true } %>
+
+    <%= render DS::Disclosure.new(title: t("zakat.profiles.form.custom_heading"), open: profile.custom?) do %>
+      <div class="space-y-4">
+        <p class="text-xs text-secondary"><%= t("zakat.profiles.form.custom_help") %></p>
+        <%= f.select :custom_base_methodology,
+              rulebook.presets.map { |m| [ t("zakat.methodologies.#{m}"), m ] },
+              { label: t("zakat.profiles.form.custom_base"), include_blank: t("zakat.profiles.form.choose") } %>
+
+        <%= f.fields_for :rule_overrides, OpenStruct.new(profile.rule_overrides.to_h) do |rf| %>
+          <% rulebook.rule_keys.each do |rule_key| %>
+            <div>
+              <%= rf.select rule_key,
+                    rulebook.options_for(rule_key).map { |option|
+                      [ "#{zakat_rule_option_label(rule_key, option)} (#{zakat_option_holders(rulebook, rule_key, option)})", option ]
+                    },
+                    { label: t("zakat.rules.#{rule_key}.title"), include_blank: t("zakat.profiles.form.same_as_base") } %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new(class: "space-y-4") do %>
+    <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.nisab_heading") %></h2>
+    <%= f.select :nisab_basis,
+          Zakat::NISAB_BASES.map { |basis| [ t("zakat.profiles.form.nisab_basis_option.#{basis}", grams: rulebook.nisab_grams(basis).to_i), basis ] },
+          { label: t("zakat.profiles.form.nisab_basis"), prompt: t("zakat.profiles.form.choose"), required: true,
+            help_text: t("zakat.profiles.form.nisab_basis_help") },
+          { required: true } %>
+    <%= f.select :currency,
+          currency_picker_options_for_family(Current.family, extra: [ profile.currency ].compact).map { |code| [ currency_label(code), code ] },
+          { label: t("zakat.profiles.form.currency"), help_text: t("zakat.profiles.form.currency_help") } %>
+  <% end %>
+
+  <%= render DS::Card.new(class: "space-y-4") do %>
+    <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.hawl_heading") %></h2>
+    <%= f.date_field :hawl_start_on, label: t("zakat.profiles.form.hawl_start_on"), help_text: t("zakat.profiles.form.hawl_start_on_help") %>
+    <%= render "zakat/shared/hijri_note" %>
+  <% end %>
+
+  <div class="flex justify-end gap-2">
+    <%= render DS::Link.new(text: t("zakat.profiles.form.cancel"), href: zakat_path, variant: "secondary") %>
+    <%= render DS::Button.new(text: t("zakat.profiles.form.save"), type: :submit) %>
+  </div>
+<% end %>

@@ -38,6 +38,7 @@ class Family < ApplicationRecord
   MONIKERS = [ "Family", "Group" ].freeze
   SHARING_DEFAULTS = %w[shared private].freeze
 
+  has_many :zakat_profiles, class_name: "Zakat::Profile", dependent: :destroy
   has_many :users, dependent: :destroy
   has_many :accounts, dependent: :destroy
   has_many :invitations, dependent: :destroy
