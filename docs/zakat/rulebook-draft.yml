@@ -1,0 +1,133 @@
+# Smart Zakat rulebook.
+#
+# The only place the calculator, the UI and the assistant read jurisprudential
+# positions from. Every rule names the position each school holds and the pages
+# that state it; nothing here is a fatwa and the app claims no religious
+# approval. Add a rule only with a reference that states it. Values a user
+# picks under "custom" that no school holds are labelled "contemporary" and
+# carry their own reference.
+#
+# Positions summarise the cited pages. Where a school has more than one
+# narration, the note says so.
+
+version: 1
+
+constants:
+  gold_nisab_grams:
+    value: 85
+    summary: "Nisab of gold is 20 mithqal; at 4.25 g per mithqal that is 85 g of pure (24k) gold."
+    references: [dorar_nisab]
+  silver_nisab_grams:
+    value: 595
+    summary: "Nisab of silver is 200 dirham; at 2.975 g per dirham that is 595 g of pure silver."
+    references: [dorar_nisab]
+  rate:
+    value: 0.025
+    summary: "Once Nisab and Hawl are met, the amount due is one quarter of one tenth (2.5%)."
+    references: [dorar_rate]
+  hawl:
+    summary: "Zakat falls due when wealth at or above Nisab has been held for a full lunar (Hijri) year."
+    references: [islamqa_acquired]
+
+# Each rule: the value every preset uses, the options a custom methodology may
+# pick from, and the references. Option labels are i18n keys under
+# zakat.rules.<rule>.options.
+rules:
+  jewelry_personal_use:
+    options: [zakatable, exempt]
+    positions:
+      hanafi: zakatable
+      maliki: exempt
+      shafii: exempt
+      hanbali: exempt
+    note: "Applies to permitted gold and silver jewellery worn for adornment. Jewellery held as savings or for trade is Zakatable under every school; non-gold gemstones carry no Zakat."
+    references: [islamqa_jewelry, islamqa_jewelry_detail]
+
+  debt_deduction:
+    options: [full, due_within_year, none]
+    positions:
+      hanafi: full
+      maliki: full
+      shafii: none
+      hanbali: full
+    contemporary: [due_within_year]
+    note: "Hanafi: debts owed to people reduce Zakatable wealth (not for crops). Maliki: debts reduce cash and trade goods, not livestock or crops. Hanbali: debts reduce both kinds of wealth. Shafi'i (new opinion): debts do not prevent Zakat. Deducting only what falls due within the coming year is a contemporary opinion, not a school position."
+    references: [daralifta_debt, islamqa_debt]
+
+  combine_for_nisab:
+    options: ["true", "false"]
+    positions:
+      hanafi: "true"
+      maliki: "true"
+      shafii: "false"
+      hanbali: "true"
+    note: "The majority add gold, silver and money together to complete Nisab; the Shafi'is treat gold and silver as separate kinds. The Hanbali school has a second narration that does not combine."
+    references: [islamqa_combine, islamqa_combine_detail]
+
+  acquired_during_hawl:
+    options: [join_hawl, separate_hawl]
+    positions:
+      hanafi: join_hawl
+      maliki: separate_hawl
+      shafii: separate_hawl
+      hanbali: separate_hawl
+    note: "Profit and growth of wealth already held always follow its Hawl. Money acquired from another source (salary, gift, inheritance) joins the existing Hawl for the Hanafis; Malikis (for cash), Shafi'is and Hanbalis start a separate Hawl for it."
+    references: [islamonline_acquired, islamqa_acquired]
+
+  trade_goods_waiting:
+    options: [annual, on_sale]
+    positions:
+      hanafi: annual
+      maliki: on_sale
+      shafii: annual
+      hanbali: annual
+    note: "Malikis distinguish the active trader (values stock every year) from the trader holding goods for a better price, who pays once, for one year, after selling. The other schools value trade goods every year."
+    references: [daralifta_trade]
+
+methodologies: [hanafi, maliki, shafii, hanbali, custom]
+
+references:
+  dorar_nisab:
+    title: "الموسوعة الفقهية — مقدار النصاب في الذهب والفضة"
+    publisher: "Dorar.net"
+    url: "https://dorar.net/feqhia/2153"
+  dorar_rate:
+    title: "الموسوعة الفقهية — المقدار الواجب في زكاة الذهب والفضة"
+    publisher: "Dorar.net"
+    url: "https://dorar.net/feqhia/2157"
+  islamqa_jewelry:
+    title: "زكاة الحلي المعد للاستعمال"
+    publisher: "IslamQA"
+    url: "https://islamqa.info/ar/answers/59866"
+  islamqa_jewelry_detail:
+    title: "تفصيل خلاف العلماء وأدلتهم في زكاة الحلي"
+    publisher: "IslamQA"
+    url: "https://islamqa.info/ar/answers/221758"
+  daralifta_debt:
+    title: "مذاهب الفقهاء في خصم الدين عند حساب الزكاة"
+    publisher: "Dar al-Ifta al-Misriyyah"
+    url: "https://www.dar-alifta.org/ar/fatwa/details/15928"
+  islamqa_debt:
+    title: "هل تمنع الديون الزكاة؟"
+    publisher: "IslamQA"
+    url: "https://islamqa.info/ar/answers/109896"
+  islamqa_combine:
+    title: "هل تضم الأوراق النقدية للذهب أو الفضة في تكميل النصاب؟"
+    publisher: "IslamQA"
+    url: "https://islamqa.info/ar/answers/201807"
+  islamqa_combine_detail:
+    title: "هل يضم الذهب إلى الفضة في تكميل النصاب؟"
+    publisher: "IslamQA"
+    url: "https://islamqa.info/ar/answers/144734"
+  islamonline_acquired:
+    title: "كيف يزكى المال المستفاد؟"
+    publisher: "IslamOnline (fiqh)"
+    url: "https://fiqh.islamonline.net/%d9%83%d9%8a%d9%81-%d9%8a%d8%b2%d9%83%d9%89-%d8%a7%d9%84%d9%85%d8%a7%d9%84-%d8%a7%d9%84%d9%85%d8%b3%d8%aa%d9%81%d8%a7%d8%af%d8%9f/"
+  islamqa_acquired:
+    title: "زكاة المال المستفاد أثناء الحول"
+    publisher: "IslamQA"
+    url: "https://islamqa.info/ar/answers/93414"
+  daralifta_trade:
+    title: "وقت إخراج زكاة عروض التجارة لمن ينتظر زيادة الربح عند البيع"
+    publisher: "Dar al-Ifta al-Misriyyah"
+    url: "https://www.dar-alifta.org/ar/fatwa/details/17585"
