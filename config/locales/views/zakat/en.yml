@@ -138,7 +138,7 @@ en:
       keys:
         conversion: "%{name}: no exchange rate to your Zakat currency yet."
         classification: "%{name}: say what it is held for (personal use, trade, rental or investment)."
-        confirm_restricted: "%{name}: a retirement or restricted account counts only once you choose Include or Exclude."
+        confirm_restricted: "%{name}: your methodology has no position on retirement funds; choose one in Settings, or Include or Exclude this account."
         scholar_choice: "%{name}: choose in Settings whether accounts held for a child count."
         collectability: "%{name}: say whether you expect it to be repaid."
         receivable_choice: "%{name}: choose in Settings how money owed to you counts."
@@ -249,6 +249,12 @@ en:
       held_investment_not_covered: Not counted. Property held as an investment is not covered by the rulebook; if your scholar says it counts, add its value as an Investment entry.
       receivable_included: Counted, as you chose for money owed to you.
       receivable_excluded: Not counted until repaid, as you chose for money owed to you.
+      receivable_annual: Counted every year at face value; the debtor is expected to repay under your settings.
+      receivable_on_receipt: Not counted now; Zakat for one year when it is collected, under your settings.
+      receivable_doubtful: Not counted; Zakat on receipt. How past years are treated is not covered by the rulebook; decide with your scholar.
+      receivable_dead: Not counted; a debt that will not be repaid carries no Zakat.
+      restricted_on_receipt: Excluded until received; under your settings there is no Zakat on money not under your control.
+      restricted_accessible_value: Counted every year at its value, under your choice for retirement funds; if less is accessible, set your share or exclude it.
       awaiting_your_choice: Not counted until you answer this question in Settings.
       minor_included: Counted, as you chose for accounts held for a child.
       minor_excluded: Not counted, as you chose for accounts held for a child.
@@ -654,6 +660,7 @@ en:
       collectabilities:
         expected: I expect it to be repaid
         doubtful: It may not be repaid
+        dead: It will not be repaid (a dead debt)
       form:
         kind: Type
         asset_group: Wealth
@@ -669,6 +676,9 @@ en:
         usage_help: How jewellery and stock are held can change whether they count.
         not_set: Not set
         collectability: Will it be repaid?
+        collectability_help: >-
+          Expected: counted under your settings' rule for money owed to you.
+          Doubtful: not counted until received. Dead (will not be repaid): no Zakat.
         due_within_year: Due within the coming year
         due_within_year_help: Used when your settings deduct only debts due within the year.
         currently_due: Already due and unpaid now

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_081000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_082000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3187,9 +3187,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_081000) do
     t.index ["profile_id"], name: "index_zakat_account_settings_on_profile_id"
     t.check_constraint "currently_due_amount IS NULL OR currently_due_amount >= 0::numeric", name: "chk_zakat_account_settings_currently_due"
     t.check_constraint "due_within_year_amount IS NULL OR due_within_year_amount >= 0::numeric", name: "chk_zakat_account_settings_due_within_year"
-    t.check_constraint "intent IS NULL OR (intent::text = ANY (ARRAY['personal_use'::character varying, 'trade'::character varying, 'trade_waiting'::character varying, 'rental'::character varying, 'investment'::character varying]::text[]))", name: "chk_zakat_account_settings_intent"
+    t.check_constraint "intent IS NULL OR (intent::text = ANY (ARRAY['personal_use'::character varying::text, 'trade'::character varying::text, 'trade_waiting'::character varying::text, 'rental'::character varying::text, 'investment'::character varying::text]))", name: "chk_zakat_account_settings_intent"
     t.check_constraint "ownership_ratio IS NULL OR ownership_ratio >= 0::numeric AND ownership_ratio <= 1::numeric", name: "chk_zakat_account_settings_ownership_ratio"
-    t.check_constraint "treatment::text = ANY (ARRAY['auto'::character varying, 'include'::character varying, 'exclude'::character varying]::text[])", name: "chk_zakat_account_settings_treatment"
+    t.check_constraint "treatment::text = ANY (ARRAY['auto'::character varying::text, 'include'::character varying::text, 'exclude'::character varying::text])", name: "chk_zakat_account_settings_treatment"
   end
 
   create_table "zakat_calculations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3244,12 +3244,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_081000) do
     t.check_constraint "amount IS NOT NULL OR weight_grams IS NOT NULL", name: "chk_zakat_manual_assets_amount_or_weight"
     t.check_constraint "amount IS NULL OR amount >= 0::numeric", name: "chk_zakat_manual_assets_amount"
     t.check_constraint "char_length(name::text) <= 255", name: "chk_zakat_manual_assets_name_length"
-    t.check_constraint "collectability IS NULL OR (collectability::text = ANY (ARRAY['expected'::character varying, 'doubtful'::character varying]::text[]))", name: "chk_zakat_manual_assets_collectability"
+    t.check_constraint "collectability IS NULL OR (collectability::text = ANY (ARRAY['expected'::character varying, 'doubtful'::character varying, 'dead'::character varying]::text[]))", name: "chk_zakat_manual_assets_collectability"
     t.check_constraint "currently_due_amount IS NULL OR currently_due_amount >= 0::numeric", name: "chk_zakat_manual_assets_currently_due"
     t.check_constraint "due_within_year_amount IS NULL OR due_within_year_amount >= 0::numeric", name: "chk_zakat_manual_assets_due_within_year"
-    t.check_constraint "kind::text = ANY (ARRAY['cash'::character varying, 'gold'::character varying, 'silver'::character varying, 'stocks'::character varying, 'investment'::character varying, 'business_inventory'::character varying, 'commercial_real_estate'::character varying, 'receivable'::character varying, 'other_asset'::character varying, 'short_term_debt'::character varying, 'long_term_debt'::character varying]::text[])", name: "chk_zakat_manual_assets_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['cash'::character varying::text, 'gold'::character varying::text, 'silver'::character varying::text, 'stocks'::character varying::text, 'investment'::character varying::text, 'business_inventory'::character varying::text, 'commercial_real_estate'::character varying::text, 'receivable'::character varying::text, 'other_asset'::character varying::text, 'short_term_debt'::character varying::text, 'long_term_debt'::character varying::text])", name: "chk_zakat_manual_assets_kind"
     t.check_constraint "purity IS NULL OR purity > 0::numeric AND purity <= 1::numeric", name: "chk_zakat_manual_assets_purity"
-    t.check_constraint "usage IS NULL OR (usage::text = ANY (ARRAY['investment'::character varying, 'personal_jewelry'::character varying, 'trade'::character varying, 'trade_waiting'::character varying]::text[]))", name: "chk_zakat_manual_assets_usage"
+    t.check_constraint "usage IS NULL OR (usage::text = ANY (ARRAY['investment'::character varying::text, 'personal_jewelry'::character varying::text, 'trade'::character varying::text, 'trade_waiting'::character varying::text]))", name: "chk_zakat_manual_assets_usage"
     t.check_constraint "weight_grams IS NULL OR weight_grams > 0::numeric", name: "chk_zakat_manual_assets_weight"
   end
 
@@ -3269,7 +3269,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_081000) do
     t.index ["profile_id"], name: "index_zakat_payments_on_profile_id"
     t.index ["transaction_id"], name: "index_zakat_payments_on_transaction_id", unique: true, where: "(transaction_id IS NOT NULL)"
     t.check_constraint "amount > 0::numeric", name: "chk_zakat_payments_amount_positive"
-    t.check_constraint "beneficiary_category IS NULL OR (beneficiary_category::text = ANY (ARRAY['poor'::character varying, 'needy'::character varying, 'administrators'::character varying, 'reconciliation_of_hearts'::character varying, 'freeing_captives'::character varying, 'debtors'::character varying, 'cause_of_allah'::character varying, 'wayfarer'::character varying]::text[]))", name: "chk_zakat_payments_beneficiary_category"
+    t.check_constraint "beneficiary_category IS NULL OR (beneficiary_category::text = ANY (ARRAY['poor'::character varying::text, 'needy'::character varying::text, 'administrators'::character varying::text, 'reconciliation_of_hearts'::character varying::text, 'freeing_captives'::character varying::text, 'debtors'::character varying::text, 'cause_of_allah'::character varying::text, 'wayfarer'::character varying::text]))", name: "chk_zakat_payments_beneficiary_category"
   end
 
   create_table "zakat_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3297,11 +3297,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_081000) do
     t.index ["calendar_feed_token"], name: "index_zakat_profiles_on_calendar_feed_token", unique: true
     t.index ["family_id"], name: "index_zakat_profiles_on_family_id"
     t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
-    t.check_constraint "custom_base_methodology IS NULL OR (custom_base_methodology::text = ANY (ARRAY['palestine'::character varying, 'hanafi'::character varying, 'maliki'::character varying, 'shafii'::character varying, 'hanbali'::character varying]::text[]))", name: "chk_zakat_profiles_custom_base"
+    t.check_constraint "custom_base_methodology IS NULL OR (custom_base_methodology::text = ANY (ARRAY['palestine'::character varying::text, 'hanafi'::character varying::text, 'maliki'::character varying::text, 'shafii'::character varying::text, 'hanbali'::character varying::text]))", name: "chk_zakat_profiles_custom_base"
     t.check_constraint "manual_gold_price_per_gram IS NULL OR manual_gold_price_per_gram > 0::numeric", name: "chk_zakat_profiles_manual_gold_positive"
     t.check_constraint "manual_silver_price_per_gram IS NULL OR manual_silver_price_per_gram > 0::numeric", name: "chk_zakat_profiles_manual_silver_positive"
-    t.check_constraint "methodology::text = ANY (ARRAY['palestine'::character varying, 'hanafi'::character varying, 'maliki'::character varying, 'shafii'::character varying, 'hanbali'::character varying, 'custom'::character varying]::text[])", name: "chk_zakat_profiles_methodology"
-    t.check_constraint "nisab_basis::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "chk_zakat_profiles_nisab_basis"
+    t.check_constraint "methodology::text = ANY (ARRAY['palestine'::character varying::text, 'hanafi'::character varying::text, 'maliki'::character varying::text, 'shafii'::character varying::text, 'hanbali'::character varying::text, 'custom'::character varying::text])", name: "chk_zakat_profiles_methodology"
+    t.check_constraint "nisab_basis::text = ANY (ARRAY['gold'::character varying::text, 'silver'::character varying::text])", name: "chk_zakat_profiles_nisab_basis"
     t.check_constraint "reminder_days_before >= 0 AND reminder_days_before <= 60", name: "chk_zakat_profiles_reminder_days"
   end
 

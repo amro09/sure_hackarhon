@@ -22,9 +22,9 @@ module Zakat
     "advance_payments" => %w[separate count_toward_hawl]
   }.freeze
 
-  # Questions rulebook v2 now answers (nisab_continuity). Saved answers stay
+  # Questions rulebook v2 now answers (nisab_continuity, receivables). Saved answers stay
   # valid but are no longer asked or used where the rule applies.
-  RETIRED_SCHOLAR_CHOICES = %w[nisab_during_hawl].freeze
+  RETIRED_SCHOLAR_CHOICES = %w[nisab_during_hawl receivables_expected receivables_doubtful].freeze
 
   def self.open_scholar_choices
     SCHOLAR_CHOICES.except(*RETIRED_SCHOLAR_CHOICES)

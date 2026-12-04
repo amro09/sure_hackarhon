@@ -2315,7 +2315,7 @@ RSpec.configure do |config|
               weight_grams: { type: :string, nullable: true },
               purity: { type: :string, nullable: true, description: 'Fraction of pure metal, e.g. 0.875 for 21k' },
               usage: { type: :string, nullable: true, enum: [ 'investment', 'personal_jewelry', 'trade', 'trade_waiting', nil ] },
-              collectability: { type: :string, nullable: true, enum: [ 'expected', 'doubtful', nil ] },
+              collectability: { type: :string, nullable: true, enum: [ 'expected', 'doubtful', 'dead', nil ] },
               due_within_year_amount: { type: :string, nullable: true },
               currently_due_amount: { type: :string, nullable: true },
               acquired_on: { type: :string, format: :date, nullable: true },

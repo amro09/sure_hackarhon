@@ -120,10 +120,12 @@ class Assistant::Function::ZakatToolsTest < ActiveSupport::TestCase
 
     assert_equal I18n.t("zakat.shared.not_covered"), minor[:status]
     assert_equal I18n.t("zakat.scholar_choices.minor_accounts.options.include"), minor[:your_choice]
-    # Rulebook v2 answers Nisab continuity (nisab_continuity), so it is no
-    # longer listed as a question the rulebook does not cover.
-    assert_equal (Zakat::SCHOLAR_CHOICES.keys - %w[nisab_during_hawl]).sort, result[:not_covered].map { |entry| entry[:key] }.sort
+    # Rulebook v2 answers Nisab continuity and money owed to the member
+    # (nisab_continuity, receivables), so they are no longer listed as
+    # questions the rulebook does not cover.
+    assert_equal %w[advance_payments minor_accounts trade_goods_valuation], result[:not_covered].map { |entry| entry[:key] }.sort
     assert Zakat::Rulebook.current.rule?("nisab_continuity")
+    assert Zakat::Rulebook.current.rule?("receivables")
   end
 
   test "an unknown topic is refused with the valid ones" do

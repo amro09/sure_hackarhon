@@ -252,18 +252,59 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal BigDecimal(2_250), result.zakat_due
   end
 
+  # Money owed to the member was a scholar choice under rulebook v1; v2 rules
+  # on it (receivables), so this uses a question v2 still does not cover.
   test "questions the rulebook does not cover follow the member's choice" do
     profile = profile_for("hanafi", nisab_basis: "silver")
-    manual(profile, name: "Loan to my brother", kind: "receivable", amount: 1_000, collectability: "expected")
+    @family.accounts.create!(name: "Child's 529", balance: 1_000, currency: "USD", owner: @user, accountable: Investment.new(subtype: "529_plan"))
 
     undecided = calculate(profile)
-    assert_equal :awaiting_your_choice, line(undecided, "Loan to my brother").reason
-    assert_includes undecided.missing.map(&:key), :receivable_choice
+    assert_equal :awaiting_your_choice, line(undecided, "Child's 529").reason
+    assert_includes undecided.missing.map(&:key), :scholar_choice
 
-    profile.update!(scholar_choices: { "receivables_expected" => "include" })
+    profile.update!(scholar_choices: { "minor_accounts" => "include" })
     decided = calculate(profile)
-    assert_equal :scholar_choice, line(decided, "Loan to my brother").rule
+    assert_equal :scholar_choice, line(decided, "Child's 529").rule
     assert_equal BigDecimal(25), decided.zakat_due
+  end
+
+  test "receivables follow the rulebook: expected debts by rule, doubtful and dead ones excluded" do
+    hanafi = profile_for("hanafi", nisab_basis: "silver")
+    manual(hanafi, name: "Loan to my brother", kind: "receivable", amount: 1_000, collectability: "expected")
+    manual(hanafi, name: "Old customer", kind: "receivable", amount: 500, collectability: "doubtful")
+    manual(hanafi, name: "Bankrupt firm", kind: "receivable", amount: 700, collectability: "dead")
+
+    result = calculate(hanafi)
+    assert_equal [ true, "receivables", :receivable_annual ], line(result, "Loan to my brother").then { |l| [ l.included, l.rule, l.reason ] }
+    assert_equal [ false, :receivable_doubtful ], line(result, "Old customer").then { |l| [ l.included, l.reason ] }
+    assert_equal [ false, :receivable_dead ], line(result, "Bankrupt firm").then { |l| [ l.included, l.reason ] }
+    assert_empty result.missing
+    assert_equal BigDecimal(25), result.zakat_due
+
+    maliki = calculate(hanafi, rules: Zakat::Rulebook.current.resolve("maliki"))
+    assert_equal [ false, :receivable_on_receipt ], line(maliki, "Loan to my brother").then { |l| [ l.included, l.reason ] }
+  end
+
+  test "restricted funds: palestine excludes them until received; the schools need the member's choice" do
+    profile = profile_for("palestine")
+    cash_account(9_000)
+    @family.accounts.create!(name: "Pension", balance: 50_000, currency: "USD", owner: @user, accountable: Investment.new(subtype: "401k"))
+
+    result = calculate(profile)
+    assert_equal [ false, "restricted_funds", :restricted_on_receipt ], line(result, "Pension").then { |l| [ l.included, l.rule, l.reason ] }
+    assert_empty result.missing, "excluded until received is not missing information"
+    assert_equal BigDecimal(225), result.zakat_due
+
+    %w[hanafi maliki shafii hanbali].each do |school|
+      schooled = calculate(profile, rules: Zakat::Rulebook.current.resolve(school), methodology: school)
+      assert_equal :needs_confirmation, line(schooled, "Pension").reason, school
+      assert_includes schooled.missing.map(&:key), :confirm_restricted, school
+      assert_equal :missing_information, schooled.status, school
+    end
+
+    chosen = calculate(profile, rules: Zakat::Rulebook.current.resolve("hanafi", overrides: { "restricted_funds" => "annual_accessible_value" }))
+    assert_equal [ true, :restricted_accessible_value ], line(chosen, "Pension").then { |l| [ l.included, l.reason ] }
+    assert_empty chosen.missing
   end
 
   test "simulation overrides change the result without writing anything" do

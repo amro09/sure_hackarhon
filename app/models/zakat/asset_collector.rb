@@ -116,20 +116,24 @@ class Zakat::AssetCollector
   # that could not be converted, accounts that need a classification or a
   # confirmation, and questions the rulebook leaves to them. The calculator
   # adds the ones that depend on the rules (prices, debts due this year).
-  def missing
-    items.filter_map { |item| missing_for(item) }
+  # +rules+: the resolved rules being applied (the profile's by default; the
+  # simulator passes each school's).
+  def missing(rules: profile.resolved_rules)
+    items.filter_map { |item| missing_for(item, rules: rules) }
   end
 
-  def missing_for(item)
+  def missing_for(item, rules: profile.resolved_rules)
+    rules = rules.to_h.stringify_keys
     key = if item.share.to_d.zero? then nil
     elsif !item.known? then :conversion
     elsif item.treatment != "auto" then nil
     elsif item.category.in?(NEEDS_INTENT) && item.intent.blank? then :classification
-    elsif item.category.in?(%i[retirement restricted]) then :confirm_restricted
+    elsif item.category.in?(%i[retirement restricted]) && rules["restricted_funds"].nil? then :confirm_restricted
     elsif item.category == :minor_account && profile.scholar_choice(:minor_accounts).nil? then :scholar_choice
     elsif item.manual? && Zakat::ManualAsset::NEEDS_USAGE.include?(item.category.to_s) && item.usage.nil? then :classification
     elsif item.category == :receivable && item.collectability.nil? then :collectability
-    elsif item.category == :receivable && profile.scholar_choice(:"receivables_#{item.collectability}").nil? then :receivable_choice
+    elsif item.category == :receivable && item.collectability == "expected" && rules["receivables"].nil? &&
+          profile.scholar_choice(:receivables_expected).nil? then :receivable_choice
     elsif item.by_weight? && item.purity.nil? then :purity
     elsif item.intent.in?(%w[rental investment]) && item.category.in?(NEEDS_INTENT + %i[personal_property vehicle]) then :inclusion_choice
     end

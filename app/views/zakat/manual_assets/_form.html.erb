@@ -35,7 +35,7 @@
     <%= f.select :collectability,
           Zakat::ManualAsset::COLLECTABILITIES.map { |value| [ t("zakat.manual_assets.collectabilities.#{value}"), value ] },
           { label: t("zakat.manual_assets.form.collectability"), include_blank: t("zakat.manual_assets.form.not_set"),
-            help_text: t("zakat.shared.not_covered") } %>
+            help_text: t("zakat.manual_assets.form.collectability_help") } %>
   </div>
 
   <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:due_within_year_amount) %>">

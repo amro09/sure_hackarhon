@@ -206,8 +206,8 @@ class Zakat::Calculator
     # --- Missing information -------------------------------------------------
 
     def missing(asset_lines, deduction)
-      found = collector.missing + deduction.missing
-      found += Array(@overrides[:extra_items]).filter_map { |item| collector.missing_for(item) }
+      found = collector.missing(rules: rules) + deduction.missing
+      found += Array(@overrides[:extra_items]).filter_map { |item| collector.missing_for(item, rules: rules) }
       found += price_missing(asset_lines)
       found.uniq { |info| [ info.key, info.item_key ] }
     end
@@ -283,7 +283,7 @@ class Zakat::Calculator
       when :business_inventory then trade_line(item.usage, line, reason: :trade_goods)
       when :commercial_real_estate, :other_asset then manual_usage_line(item, line)
       when :receivable then receivable_line(item, line)
-      when :retirement, :restricted then line.call(false, :user_choice, :needs_confirmation)
+      when :retirement, :restricted then restricted_line(line)
       when :minor_account then minor_line(line)
       when :personal_property, :vehicle then personal_line(item, line)
       when :business_property, :property, :other_account_asset then intent_line(item, line)
@@ -338,13 +338,34 @@ class Zakat::Calculator
       end
     end
 
+    # Retirement funds, pensions and withheld entitlements (restricted_funds).
+    # With no position for the methodology and no choice by the member, the
+    # line waits for their Include or Exclude, as before.
+    def restricted_line(line)
+      case rules["restricted_funds"]
+      when "on_receipt" then line.call(false, "restricted_funds", :restricted_on_receipt)
+      when "annual_accessible_value" then line.call(true, "restricted_funds", :restricted_accessible_value)
+      else line.call(false, :user_choice, :needs_confirmation)
+      end
+    end
+
+    # Money owed to the member (receivables). A debt they expect to be repaid
+    # follows the rule; a doubtful one is excluded under every preset (past
+    # years are not covered by the rulebook); a dead debt carries no Zakat.
     def receivable_line(item, line)
       return line.call(false, :app_default, :not_classified) if item.collectability.nil?
+      return line.call(false, "receivables", :receivable_dead) if item.collectability == "dead"
+      return line.call(false, "receivables", :receivable_doubtful) if item.collectability == "doubtful"
 
-      choice = scholar_choice(:"receivables_#{item.collectability}")
-      return line.call(false, :scholar_choice, :awaiting_your_choice) if choice.nil?
+      case rules["receivables"]
+      when "zakatable_annually" then line.call(true, "receivables", :receivable_annual)
+      when "on_receipt" then line.call(false, "receivables", :receivable_on_receipt)
+      else
+        choice = scholar_choice(:"receivables_#{item.collectability}")
+        return line.call(false, :scholar_choice, :awaiting_your_choice) if choice.nil?
 
-      line.call(choice == "include", :scholar_choice, choice == "include" ? :receivable_included : :receivable_excluded)
+        line.call(choice == "include", :scholar_choice, choice == "include" ? :receivable_included : :receivable_excluded)
+      end
     end
 
     def minor_line(line)

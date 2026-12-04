@@ -6,7 +6,7 @@ class Zakat::ManualAsset < ApplicationRecord
   KINDS = (ASSET_KINDS + LIABILITY_KINDS).freeze
   METAL_KINDS = %w[gold silver].freeze
   USAGES = %w[investment personal_jewelry trade trade_waiting].freeze
-  COLLECTABILITIES = %w[expected doubtful].freeze
+  COLLECTABILITIES = %w[expected doubtful dead].freeze
   # Manual kinds that count only once the member says what they are held for.
   NEEDS_USAGE = %w[commercial_real_estate other_asset].freeze
   # The kinds each optional field applies to. The form shows a field only for
