@@ -4482,8 +4482,12 @@ components:
           enum:
           - expected
           - doubtful
+          - dead
           -
         due_within_year_amount:
+          type: string
+          nullable: true
+        currently_due_amount:
           type: string
           nullable: true
         acquired_on:
@@ -12506,6 +12510,9 @@ paths:
                     due_within_year_amount:
                       type: number
                       description: Long-term debts only
+                    currently_due_amount:
+                      type: number
+                      description: 'Debts only: amount already due and unpaid now'
                     acquired_on:
                       type: string
                       format: date
