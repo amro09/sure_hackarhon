@@ -38,6 +38,20 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_match "Hanafi", response.body
   end
 
+  test "the dashboard discloses its sources and assumptions and links the rule references" do
+    Zakat::Profile.find_by!(user: @admin).update!(methodology: "palestine")
+    sign_in @admin
+
+    get zakat_url
+
+    assert_response :success
+    assert_match I18n.t("zakat.dashboard.sources.title"), response.body
+    assert_select "a[href=?]", zakat_calculator_path(anchor: "zakat-rules")
+    Zakat::Rulebook.current.references_for_methodology("palestine").each do |reference|
+      assert_select "a[href=?]", reference.url
+    end
+  end
+
   test "the nav shows the Zakat entry only with preview access" do
     sign_in @admin
     get root_url

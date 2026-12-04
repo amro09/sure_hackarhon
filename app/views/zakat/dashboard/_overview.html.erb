@@ -98,6 +98,8 @@
   <% end %>
 </section>
 
+<%= render "zakat/dashboard/sources", dashboard: dashboard %>
+
 <% dashboard.reminders.alerts.reject { |alert| alert.kind == :missing_info }.each do |alert| %>
   <%= render DS::Alert.new(variant: zakat_reminder_variant(alert), title: zakat_reminder_text(alert, :title), message: zakat_reminder_text(alert, :body)) %>
 <% end %>

@@ -790,6 +790,19 @@ en:
           No live price was found and you have not entered one. Add a price
           per gram in Settings; until then the Nisab is unknown and a final
           calculation cannot be saved.
+      sources:
+        title: Sources and assumptions
+        rulebook: >-
+          Rulings come from rulebook version %{version}, under %{methodology}.
+          Each line of the calculation names the rule it follows, and each
+          rule lists its references.
+        assumptions: Assumptions in this estimate
+        prices: Metal prices are the latest live price, or the price you entered, converted to your currency.
+        hijri: Hijri dates are calculated, not sighted, and may differ by a day or two from your local calendar.
+        ownership: Only your own share of each account counts, as you set it.
+        history_estimated: Some balance history is missing; days before your first balance are treated as unknown, so the start of your Hawl is estimated.
+        daily_price: No stored metal price exists for some days; today's price stands in for the Nisab on those days.
+        see_rules: See each rule and its references
     profiles:
       new:
         title: Zakat settings

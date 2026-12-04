@@ -6,6 +6,6 @@
   <%= render "zakat/assets/missing", missing: @result.missing %>
   <%= render "zakat/calculators/steps", result: @result %>
   <%= render "zakat/calculators/lines", result: @result %>
-  <%= render "zakat/calculators/rules", result: @result %>
+  <div id="zakat-rules"><%= render "zakat/calculators/rules", result: @result %></div>
   <%= render "zakat/calculators/save_record", record: @record %>
 </div>
