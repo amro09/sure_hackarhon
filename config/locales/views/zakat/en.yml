@@ -39,6 +39,99 @@ en:
         options:
           annual: Valued every year
           on_sale: Zakat paid once, after selling
+    scholar_choices:
+      minor_accounts:
+        title: Accounts held for a child (529, UTMA, UGMA, RESP and similar)
+        help: Whether wealth held for a minor counts in your Zakat.
+        options:
+          exclude: Leave them out
+          include: Count my share
+    categories:
+      cash: Cash and bank
+      restricted: Restricted account
+      gold_investment: Gold investment
+      retirement: Retirement account
+      minor_account: Account held for a child
+      stocks: Shares and funds
+      crypto: Crypto
+      personal_property: Home
+      business_property: Commercial or investment property
+      property: Property (not classified)
+      vehicle: Vehicle
+      other_account_asset: Other asset
+      short_term_debt: Short-term debt
+      long_term_debt: Long-term debt
+      gold: Gold
+      silver: Silver
+      investment: Investment
+      business_inventory: Business stock
+      commercial_real_estate: Commercial real estate
+      receivable: Money owed to you
+      other_asset: Other asset
+    treatments:
+      auto: Automatic
+      include: Include
+      exclude: Exclude
+    intents:
+      personal_use: Personal use
+      trade: For sale (active trade)
+      trade_waiting: For sale, waiting for a better price
+      rental: Rented out
+      investment: Held as an investment
+    missing:
+      title:
+        one: 1 thing needs your input
+        other: "%{count} things need your input"
+      list_label: Missing information
+      keys:
+        conversion: "%{name}: no exchange rate to your Zakat currency yet."
+        classification: "%{name}: say what it is held for (personal use, trade, rental or investment)."
+        confirm_restricted: "%{name}: a retirement or restricted account counts only once you choose Include or Exclude."
+        scholar_choice: "%{name}: choose in Settings whether accounts held for a child count."
+        inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
+    assets:
+      index:
+        title: Assets
+        subtitle: Your share of every account you can see, and the wealth you add by hand.
+        empty:
+          title: Nothing to count yet
+          description: Add an account, or add wealth by hand, to start your Zakat estimate.
+          add_account: Add an account
+        owned:
+          title: Your accounts
+          aside: Counted automatically from your balances
+        shared:
+          title: Shared with you
+          aside: Counted at 0% until you claim your share
+      columns:
+        name: Name
+        share: Your share
+        value: Value of your share
+        treatment: Treatment
+        actions: Actions
+      edit: Edit
+      edit_named: Edit Zakat settings for %{name}
+      unconvertible: No %{currency} rate yet
+      by_weight: "%{grams} g, valued at today's price"
+      manual:
+        title: Added by you
+    account_settings:
+      edit:
+        title: Zakat settings for %{name}
+        share: Your share (%)
+        share_help_owner: Leave empty to count everything other members have not claimed (they claim %{claimed}).
+        share_help_shared: Leave empty to count nothing. Other members claim %{claimed}.
+        treatment: Treatment
+        treatment_help: Automatic follows your methodology; Include or Exclude overrides it for this account.
+        intent: Held for
+        intent_blank: Not classified yet
+        intent_help: What the asset is for decides how it counts.
+        due_within_year: Due within the coming year (%{currency})
+        due_within_year_help: Leave empty to use twelve scheduled payments, when the loan has a schedule.
+        cancel: Cancel
+        save: Save
+      update:
+        updated: Zakat settings for %{name} saved.
     hijri:
       format: "%{day} %{month} %{year} AH"
       months:
@@ -68,6 +161,7 @@ en:
       nav:
         label: Zakat sections
         dashboard: Dashboard
+        assets: Assets
         settings: Settings
       price_source:
         live: "%{provider} · %{pair} · %{date}"
@@ -94,6 +188,8 @@ en:
         methodology: Methodology
         rulebook_version: Rulebook version %{version}
         today: Today
+        missing_body: Some of your wealth cannot be counted until you answer a few questions.
+        review_assets: Review your assets
         prices_missing_title: A metal price is missing
         prices_missing_body: >-
           No live price was found and you have not entered one. Add a price
@@ -139,5 +235,7 @@ en:
         hawl_start_on_help: >-
           The day your wealth first reached Nisab. Your Zakat falls due one
           Hijri year later. Leave it empty if you don't know yet.
+        scholar_heading: Questions the rulebook does not cover
+        not_decided: Not decided yet
         cancel: Cancel
         save: Save settings

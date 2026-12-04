@@ -1,0 +1,24 @@
+<%# locals: (items:, label:) %>
+<%= render DS::Table.new(rows: items, inset: true, label: label) do |table| %>
+  <% table.with_column(t("zakat.assets.columns.name")) do |item| %>
+    <div class="min-w-0">
+      <p class="text-sm text-primary truncate"><%= item.name %></p>
+      <p class="text-xs text-secondary"><%= t("zakat.categories.#{item.category}") %></p>
+    </div>
+  <% end %>
+  <% table.with_column(t("zakat.assets.columns.share"), numeric: true) { |item| zakat_percent(item.share) } %>
+  <% table.with_column(t("zakat.assets.columns.value"), numeric: true, class: "privacy-sensitive") do |item| %>
+    <%= item.value.nil? ? t("zakat.assets.unconvertible", currency: item.original.currency.iso_code) : format_money(Money.new(item.value, zakat_profile.currency)) %>
+  <% end %>
+  <% table.with_column(t("zakat.assets.columns.treatment")) { |item| zakat_treatment_label(item) } %>
+  <% table.with_column(t("zakat.assets.columns.actions"), align: :right) do |item| %>
+    <%= render DS::Link.new(
+      text: t("zakat.assets.edit"),
+      href: edit_zakat_account_setting_path(item.account_id),
+      variant: "ghost",
+      size: "sm",
+      frame: :modal,
+      aria: { label: t("zakat.assets.edit_named", name: item.name) }
+    ) %>
+  <% end %>
+<% end %>

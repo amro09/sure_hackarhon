@@ -506,6 +506,8 @@ Rails.application.routes.draw do
   resource :zakat, only: :show, controller: "zakat"
   namespace :zakat do
     resource :profile, only: %i[new create edit update]
+    resources :assets, only: :index
+    resources :account_settings, only: %i[edit update], param: :account_id
   end
 
   # Family-wide investment hub, built on the Reports section framework.

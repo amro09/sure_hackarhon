@@ -54,6 +54,21 @@
     <%= render "zakat/shared/hijri_note" %>
   <% end %>
 
+  <%= render DS::Card.new(class: "space-y-4") do %>
+    <div>
+      <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.scholar_heading") %></h2>
+      <p class="text-xs text-secondary mt-1"><%= t("zakat.shared.not_covered") %></p>
+    </div>
+    <%= f.fields_for :scholar_choices, OpenStruct.new(profile.scholar_choices.to_h) do |sf| %>
+      <% Zakat::SCHOLAR_CHOICES.each do |choice_key, options| %>
+        <%= sf.select choice_key,
+              options.map { |option| [ t("zakat.scholar_choices.#{choice_key}.options.#{option}"), option ] },
+              { label: t("zakat.scholar_choices.#{choice_key}.title"), include_blank: t("zakat.profiles.form.not_decided"),
+                help_text: t("zakat.scholar_choices.#{choice_key}.help") } %>
+      <% end %>
+    <% end %>
+  <% end %>
+
   <div class="flex justify-end gap-2">
     <%= render DS::Link.new(text: t("zakat.profiles.form.cancel"), href: zakat_path, variant: "secondary") %>
     <%= render DS::Button.new(text: t("zakat.profiles.form.save"), type: :submit) %>

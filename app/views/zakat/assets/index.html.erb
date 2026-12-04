@@ -1,0 +1,36 @@
+<% content_for :title, t(".title") %>
+<% owned, shared, manual = @owned_items, @shared_items, @manual_items %>
+
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle") %>
+
+  <%= render "zakat/assets/missing", missing: @collector.missing %>
+
+  <% if owned.empty? && shared.empty? && manual.empty? %>
+    <%= render DS::Card.new do %>
+      <%= render DS::EmptyState.new(icon: "wallet", title: t(".empty.title"), description: t(".empty.description")) do |empty| %>
+        <% empty.with_action do %>
+          <%= render DS::Link.new(text: t(".empty.add_account"), href: new_account_path(return_to: zakat_assets_path), variant: "primary", icon: "plus") %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if owned.any? %>
+    <%= render DS::Section.new(title: t(".owned.title"), count: owned.size) do |section| %>
+      <% section.with_aside { tag.p(t(".owned.aside"), class: "text-xs text-secondary") } %>
+      <%= render "zakat/assets/account_table", items: owned, label: t(".owned.title") %>
+    <% end %>
+  <% end %>
+
+  <% if shared.any? %>
+    <%= render DS::Section.new(title: t(".shared.title"), count: shared.size) do |section| %>
+      <% section.with_aside { tag.p(t(".shared.aside"), class: "text-xs text-secondary") } %>
+      <%= render "zakat/assets/account_table", items: shared, label: t(".shared.title") %>
+    <% end %>
+  <% end %>
+
+  <%= render "zakat/assets/manual_section", items: manual %>
+
+  <%= render "zakat/shared/disclaimer" %>
+</div>

@@ -3,6 +3,7 @@ module ZakatHelper
   def zakat_sections
     [
       { key: :dashboard, path: zakat_path },
+      { key: :assets, path: zakat_assets_path },
       { key: :settings, path: edit_zakat_profile_path }
     ]
   end
@@ -51,5 +52,32 @@ module ZakatHelper
     return t("zakat.rules.contemporary") if schools.empty? && rulebook.contemporary?(rule_key, option)
 
     schools.map { |school| t("zakat.methodologies.#{school}") }.to_sentence
+  end
+
+  def zakat_percent(ratio)
+    number_to_percentage((ratio.to_d * 100), precision: 2, strip_insignificant_zeros: true)
+  end
+
+  # Intent matters for wealth whose purpose decides how it counts.
+  def zakat_intent_applies?(account)
+    Zakat::AssetCollector.category_for(account).in?(Zakat::AssetCollector::NEEDS_INTENT + %i[personal_property vehicle stocks crypto])
+  end
+
+  def zakat_treatment_label(item)
+    parts = [ t("zakat.treatments.#{item.treatment}") ]
+    parts << t("zakat.intents.#{item.intent}") if item.intent.present?
+    parts.join(" · ")
+  end
+
+  # A manual item's value in the profile currency, or its weight when it is
+  # valued from the day's metal price.
+  def zakat_item_value(item)
+    if item.by_weight?
+      t("zakat.assets.by_weight", grams: number_with_precision(item.weight_grams, precision: 2, strip_insignificant_zeros: true))
+    elsif item.value.nil?
+      t("zakat.assets.unconvertible", currency: item.original.currency.iso_code)
+    else
+      format_money(Money.new(item.value, zakat_profile.currency))
+    end
   end
 end

@@ -20,6 +20,7 @@ class Zakat::AccountSetting < ApplicationRecord
   validates :account_id, uniqueness: { scope: :profile_id }
   validate :account_accessible_to_member
   validate :shares_within_limit
+  validate { errors.add(:ownership_ratio, :not_a_number) if @invalid_percent }
 
   normalizes :intent, with: ->(value) { value.presence }
 
@@ -29,6 +30,18 @@ class Zakat::AccountSetting < ApplicationRecord
       .where.not(profile_id: except_profile.id)
       .where.not(ownership_ratio: nil)
       .sum(:ownership_ratio)
+  end
+
+  # The share as a percentage, for the form.
+  def ownership_percent
+    ownership_ratio && (ownership_ratio * 100).round(2)
+  end
+
+  def ownership_percent=(value)
+    self.ownership_ratio = value.blank? ? nil : (BigDecimal(value.to_s) / 100).round(4)
+    @invalid_percent = false
+  rescue ArgumentError
+    @invalid_percent = true
   end
 
   def effective_ratio

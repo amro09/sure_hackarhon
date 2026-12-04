@@ -8,8 +8,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 |---|---|---|
 | 0. Task + rulebook committed | done | b6c37011c |
 | Baseline test run | done | (no commit) |
-| 1. Foundation | done | see git log |
-| 2. Automatic financial data integration | not started | |
+| 1. Foundation | done | 07e2ce87a |
+| 2. Automatic financial data integration | done | see git log |
 | 3. Asset management | not started | |
 | 4. Liabilities and debt management | not started | |
 | 5. Calculation engine + breakdown | not started | |
@@ -52,6 +52,14 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
 - The schema dump from this Postgres version reorders one `entries` index and
   rewrites one `push_deliveries` check; those unrelated lines were restored
   so the schema diff only adds the Zakat tables.
+- The collector only describes items; inclusion is decided by the
+  calculator (feature 5). Categories that count only once the member says
+  what they are for: unclassified or commercial property and other assets.
+  Retirement and restricted accounts (HSA, RDSP) count only once the member
+  chooses Include or Exclude. Rental and investment property is not covered
+  by the rulebook, so the member chooses Include or Exclude.
+- A property with no subtype is "not classified" rather than assumed to be a
+  home or a business.
 - Unverified questions (minor's wealth such as UTMA/UGMA/529 accounts, Nisab
   for the whole Hawl vs start and end only, money owed to the user under each
   school, valuing trade goods in gold vs silver, paying Zakat in advance) are
@@ -75,6 +83,25 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   `test/controllers/zakat/profiles_controller_test.rb`: 45 runs, 0 failures.
   Related suites (plans, i18n, user, family, application helper): 280 runs,
   0 failures. Rubocop and erb_lint clean.
+
+### 2. Automatic financial data integration
+- `Zakat::AssetCollector`: accessible visible accounts scaled by the member's
+  share and converted with `Money#exchange_to` (a missing rate is `nil` and a
+  missing-information entry, never 1:1), plus manual entries. Each item is
+  marked automatic or manual, with a category from the account type and
+  subtype, the loan's amount due in the coming year (member's figure, else
+  12 scheduled payments capped at the balance) and, for cash accounts, the
+  lowest balance since the Hawl began (from `balances`).
+- `/zakat/assets`: your accounts, accounts shared with you (claim a share),
+  manual entries, and the missing-information list. Per-account dialog for
+  share (%), treatment (auto/include/exclude), what it is held for and the
+  loan amount due this year. The dashboard shows the missing count.
+- Settings gain a "questions the rulebook does not cover" section; first
+  question: accounts held for a child.
+- Tests: `asset_collector_test.rb` (shares, isolation, conversion, categories,
+  missing info, loans, Hawl floor, manual items),
+  `assets_controller_test.rb` (gate, claim, 100% cap, 404 on inaccessible
+  accounts). Zakat suite: 61 runs, 0 failures. Rubocop and erb_lint clean.
 
 ## Blocked
 

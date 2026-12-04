@@ -37,3 +37,12 @@
     message: t("zakat.dashboard.overview.prices_missing_body")
   ) %>
 <% end %>
+
+<% if dashboard.missing.any? %>
+  <%= render DS::Alert.new(
+    variant: :warning,
+    title: t("zakat.missing.title", count: dashboard.missing.size),
+    message: t("zakat.dashboard.overview.missing_body")
+  ) %>
+  <%= render DS::Link.new(text: t("zakat.dashboard.overview.review_assets"), href: zakat_assets_path, variant: "secondary", icon: "arrow-right", icon_position: :right) %>
+<% end %>

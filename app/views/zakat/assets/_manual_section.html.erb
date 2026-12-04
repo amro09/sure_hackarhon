@@ -1,0 +1,14 @@
+<%# locals: (items:) %>
+<% if items.any? %>
+  <%= render DS::Section.new(title: t("zakat.assets.manual.title"), count: items.size) do %>
+    <%= render DS::Table.new(rows: items, inset: true, label: t("zakat.assets.manual.title")) do |table| %>
+      <% table.with_column(t("zakat.assets.columns.name")) do |item| %>
+        <p class="text-sm text-primary"><%= item.name %></p>
+        <p class="text-xs text-secondary"><%= t("zakat.categories.#{item.category}") %></p>
+      <% end %>
+      <% table.with_column(t("zakat.assets.columns.value"), numeric: true, class: "privacy-sensitive") do |item| %>
+        <%= zakat_item_value(item) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
