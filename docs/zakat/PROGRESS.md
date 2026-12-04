@@ -15,8 +15,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 5. Calculation engine + breakdown | done | 90f0197f5 |
 | 6. Live Nisab and market valuation | done | 44ab0371c |
 | 7. Hijri calendar and Hawl tracking | done | ca18435d8 |
-| 8. AI Zakat assistant | done | see git log |
-| 9. Smart notifications | not started | |
+| 8. AI Zakat assistant | done | 1d98aa575 |
+| 9. Smart notifications | done | see git log |
 | 10. Payments and tracking | not started | |
 | 11. Reports and history | not started | |
 | 12. What-if simulator | not started | |
@@ -108,6 +108,23 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   `ai_feature_available?(:chat)`; it opens the chat sidebar with a starter
   question the member can edit (`chats#new?topic=zakat`, a two-line change
   next to the insight prefill).
+- Reminders: one digest email per member per day at most, with only the
+  reminders not yet sent; each is keyed in `notification_log["sent"]`
+  (due soon and Hawl complete per due date, a Nisab crossing per date,
+  missing information per distinct set of missing items, unpaid per yearly
+  record). Emails carry no amounts. Keys older than two years are pruned.
+  A row lock around send-and-record prevents duplicate sends.
+- Nisab crossings compare today's state with the last recorded one; a first
+  reading below Nisab is a starting state, not a change. Prices missing means
+  no crossing either way. A fall below Nisab says the effect on the Hawl is
+  not covered by the rulebook.
+- Unpaid Zakat is a reminder 7 days after the Hawl of a saved record ends.
+- The dashboard shows every reminder whatever the email preferences; the
+  preferences only decide what is emailed. Missing information keeps its
+  existing dashboard alert rather than appearing twice.
+- The job runs daily at 08:00 (server time) for active members with preview
+  features on, each in their family's time zone; one member's failure is
+  reported via `Rails.error` and does not stop the rest.
 
 ## Feature log
 
@@ -259,6 +276,22 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   `assistant_entry_test.rb` (link shown or hidden by the AI switch and
   availability, prefilled chat). Related assistant, MCP and chat suites: 137
   runs, 0 failures. Zakat suite: 145 runs, 0 failures.
+
+### 9. Smart notifications
+- `Zakat::Reminders` (due soon, Hawl complete, Nisab reached or fell,
+  missing information, unpaid Zakat), `ZakatRemindersJob` in
+  `config/schedule.yml`, `ZakatMailer#reminder` (HTML and text, with the
+  disclaimer and a link to Zakat; `config/locales/mailers/zakat_mailer`).
+- Dashboard alerts for the same reminders. Settings gain a Reminders card:
+  four toggles (DS::Toggle) and the days ahead (0 to 60; 0 also drops the
+  calendar alarm).
+- Tests: `reminders_test.rb` (timing of each reminder, preferences, send
+  once, Nisab both ways and the 30-day display, missing price, changed
+  missing set, unpaid until paid, log pruning), `zakat_mailer_test.rb` (no
+  amounts, link, disclaimer), `zakat_reminders_job_test.rb` (sends once,
+  preview off, failure isolation, schedule entry), settings and dashboard
+  controller tests. Zakat, mailer, job and i18n suites: 190 runs, 0
+  failures.
 
 ## Blocked
 

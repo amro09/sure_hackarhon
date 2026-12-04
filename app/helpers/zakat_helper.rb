@@ -92,6 +92,19 @@ module ZakatHelper
     Current.user.ai_enabled? && ai_feature_available?(:chat)
   end
 
+  REMINDER_VARIANTS = { due_soon: :info, hawl_complete: :warning, nisab_reached: :info, nisab_fell: :warning, missing_info: :warning, unpaid: :warning }.freeze
+
+  # A reminder's title or body, with its date in the reader's locale.
+  def zakat_reminder_text(alert, part)
+    params = alert.params.to_h.symbolize_keys.except(:hawl_started)
+    params[:date] = I18n.l(params[:date], format: :long) if params[:date]
+    t("zakat.reminders.#{alert.kind}.#{part}", **params)
+  end
+
+  def zakat_reminder_variant(alert)
+    REMINDER_VARIANTS.fetch(alert.kind, :info)
+  end
+
   def zakat_rule_source(rule)
     Zakat.rule_source_label(rule)
   end

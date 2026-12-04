@@ -93,6 +93,23 @@
     <% end %>
   <% end %>
 
+  <%= render DS::Card.new(class: "space-y-4") do %>
+    <div>
+      <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.notifications_heading") %></h2>
+      <p class="text-xs text-secondary mt-1"><%= t("zakat.profiles.form.notifications_help") %></p>
+    </div>
+    <% %i[notify_due notify_nisab_changes notify_missing_info notify_unpaid].each do |field| %>
+      <label for="zakat_profile_<%= field %>" class="flex cursor-pointer items-center justify-between gap-4">
+        <span class="text-sm space-y-1">
+          <span class="block font-medium text-primary"><%= t("zakat.profiles.form.#{field}") %></span>
+          <span class="block text-secondary"><%= t("zakat.profiles.form.#{field}_help") %></span>
+        </span>
+        <%= render DS::Toggle.new(id: "zakat_profile_#{field}", name: "zakat_profile[#{field}]", checked: profile.public_send(field)) %>
+      </label>
+    <% end %>
+    <%= f.number_field :reminder_days_before, min: 0, max: 60, step: 1, label: t("zakat.profiles.form.reminder_days_before"), help_text: t("zakat.profiles.form.reminder_days_before_help") %>
+  <% end %>
+
   <div class="flex justify-end gap-2">
     <%= render DS::Link.new(text: t("zakat.profiles.form.cancel"), href: zakat_path, variant: "secondary") %>
     <%= render DS::Button.new(text: t("zakat.profiles.form.save"), type: :submit) %>

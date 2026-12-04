@@ -50,6 +50,10 @@ class Zakat::Dashboard
     result.missing
   end
 
+  def reminders
+    @reminders ||= Zakat::Reminders.new(profile, today: date, dashboard: self)
+  end
+
   def hijri_today
     Zakat::HijriDate.from_date(date)
   end

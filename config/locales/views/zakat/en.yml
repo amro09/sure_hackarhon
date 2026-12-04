@@ -268,6 +268,31 @@ en:
         details: Positions and references
         no_school: no school (contemporary opinion)
         constants: Fixed values
+    reminders:
+      due_soon:
+        title: Your Zakat falls due soon
+        body:
+          one: Your Hawl ends on %{hijri} (%{date}), tomorrow. Check your estimate and fill in anything missing.
+          other: Your Hawl ends on %{hijri} (%{date}), in %{count} days. Check your estimate and fill in anything missing.
+      hawl_complete:
+        title: Your Hawl is complete
+        body: Your Hawl ended on %{hijri} (%{date}). Review your calculation and save it as your yearly record.
+      nisab_reached:
+        title: Your wealth has reached Nisab
+        body: On %{date} your Zakatable wealth was at or above Nisab. If your Hawl has not started yet, set its start date in Settings.
+      nisab_fell:
+        title: Your wealth fell below Nisab
+        body: >-
+          On %{date} your Zakatable wealth was below Nisab. Whether this affects
+          your Hawl is not covered by the rulebook; decide with your scholar.
+      missing_info:
+        title:
+          one: Your Zakat estimate needs 1 answer from you
+          other: Your Zakat estimate needs %{count} answers from you
+        body: Some of your wealth cannot be counted until you say what it is. Open your Zakat assets to fill it in.
+      unpaid:
+        title: Zakat still to pay
+        body: Your Zakat for the Hawl that ended on %{hijri} (%{date}) is not fully paid yet. Record what you have paid in Sure.
     hawls:
       statuses:
         not_started: Not started
@@ -480,6 +505,18 @@ en:
       update:
         updated: Zakat settings updated.
       form:
+        notifications_heading: Reminders
+        notifications_help: Shown on your Zakat dashboard, and sent to your email once each, as you choose here. Emails never include amounts.
+        notify_due: Due date
+        notify_due_help: Before your Zakat falls due, and when your Hawl is complete.
+        notify_nisab_changes: Nisab
+        notify_nisab_changes_help: When your Zakatable wealth rises to Nisab or falls below it.
+        notify_missing_info: Missing information
+        notify_missing_info_help: When something in your estimate needs an answer from you.
+        notify_unpaid: Unpaid Zakat
+        notify_unpaid_help: When Zakat from a saved yearly record is still unpaid a week after the Hawl ended.
+        reminder_days_before: Days before the due date
+        reminder_days_before_help: From 0 to 60. 0 turns off the advance reminder and the calendar alarm.
         errors_title: Please check these settings
         choose: Choose…
         same_as_base: Same as the base school

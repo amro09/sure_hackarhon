@@ -47,4 +47,14 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     get root_url
     assert_select "a[href=?]", zakat_path, count: 0
   end
+
+  test "the dashboard shows the same reminders the emails send" do
+    travel_to Date.new(2027, 2, 5) do
+      sign_in @admin
+      get zakat_url
+    end
+
+    assert_response :success
+    assert_match I18n.t("zakat.reminders.due_soon.title"), response.body
+  end
 end

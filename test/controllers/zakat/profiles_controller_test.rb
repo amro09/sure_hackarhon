@@ -70,4 +70,29 @@ class Zakat::ProfilesControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to edit_zakat_profile_path
   end
+
+  test "reminder preferences are saved from settings" do
+    sign_in @admin
+
+    get edit_zakat_profile_url
+    assert_select "input[type=checkbox][name='zakat_profile[notify_unpaid]']"
+
+    patch zakat_profile_url, params: { zakat_profile: { notify_due: "0", notify_unpaid: "0", reminder_days_before: 14 } }
+
+    assert_redirected_to zakat_path
+    profile = zakat_profiles(:admin).reload
+    assert_not profile.notify_due
+    assert_not profile.notify_unpaid
+    assert profile.notify_missing_info
+    assert_equal 14, profile.reminder_days_before
+  end
+
+  test "reminder days outside 0 to 60 are refused" do
+    sign_in @admin
+
+    patch zakat_profile_url, params: { zakat_profile: { reminder_days_before: 61 } }
+
+    assert_response :unprocessable_entity
+    assert_equal 7, zakat_profiles(:admin).reload.reminder_days_before
+  end
 end

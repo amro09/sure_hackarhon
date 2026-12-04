@@ -1,0 +1,12 @@
+<%= t(".heading") %>
+
+<% @alerts.each do |alert| %>
+<%= zakat_reminder_text(alert, :title) %>
+<%= zakat_reminder_text(alert, :body) %>
+
+<% end %>
+<%= t(".cta") %>: <%= @zakat_url %>
+
+<%= t(".preferences") %>
+
+<%= t("zakat.shared.disclaimer") %>
