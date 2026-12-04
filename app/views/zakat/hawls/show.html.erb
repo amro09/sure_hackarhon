@@ -30,7 +30,13 @@
       <% end %>
     </section>
 
-    <% if (dipped = hawl.dipped_below_nisab_on) %>
+    <% continuity = hawl.continuity %>
+    <% if continuity %>
+      <%= render "zakat/shared/continuity", continuity: continuity %>
+      <% if !continuity.broken? && continuity.through > continuity.start_on %>
+        <p class="text-xs text-secondary"><%= t("zakat.continuity.held", rule: zakat_rule_option_label("nisab_continuity", continuity.rule), through: format_date(continuity.through, :long)) %></p>
+      <% end %>
+    <% elsif (dipped = hawl.dipped_below_nisab_on) %>
       <%= render DS::Alert.new(variant: :warning, title: t(".dipped_title"), message: t(".dipped_body", date: format_date(dipped, :long))) %>
     <% end %>
 

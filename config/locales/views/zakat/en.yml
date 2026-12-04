@@ -538,6 +538,31 @@ en:
       unpaid:
         title: Zakat still to pay
         body: Your Zakat for the Hawl that ended on %{hijri} (%{date}) is not fully paid yet. Record what you have paid in Sure.
+    statuses:
+      missing_information: Missing information; the amount is not final.
+      below_nisab: Below Nisab; nothing is due.
+      hawl_not_completed: Hawl not completed; nothing is due yet.
+      due: Nisab and Hawl are met under your settings.
+    continuity:
+      broken_title: Your Hawl did not stay at or above Nisab
+      restarted: >-
+        Your counted wealth fell below that day's Nisab on %{broken}. Under
+        your settings (%{rule}) the Hawl starts again on %{start} and is
+        complete on %{hijri} (%{ends}).
+      still_below: >-
+        Your counted wealth fell below that day's Nisab on %{broken} and has
+        not reached it again. Under your settings (%{rule}) no Hawl is running.
+      projection: "What would be due if the Hawl were complete (a projection, not owed yet):"
+      held: "Checked day by day under your settings (%{rule}) up to %{through}: your Hawl is unbroken."
+      checked: "Checked day by day under your settings (%{rule}) up to %{through}."
+      estimated: >-
+        Your balances start on %{date}; days before it are unknown, so the
+        start of your Hawl is estimated.
+      unknown_history: An account you count has no balance history, so the Hawl could not be checked day by day.
+      approximation: >-
+        Some days have no stored metal price; today's price stands in for
+        them, so the daily Nisab is an approximation.
+      manual_included: Wealth you added by hand is counted at today's value from the date you acquired it (it has no history).
     hawls:
       statuses:
         not_started: Not started

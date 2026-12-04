@@ -22,6 +22,14 @@ module Zakat
     "advance_payments" => %w[separate count_toward_hawl]
   }.freeze
 
+  # Questions rulebook v2 now answers (nisab_continuity). Saved answers stay
+  # valid but are no longer asked or used where the rule applies.
+  RETIRED_SCHOLAR_CHOICES = %w[nisab_during_hawl].freeze
+
+  def self.open_scholar_choices
+    SCHOLAR_CHOICES.except(*RETIRED_SCHOLAR_CHOICES)
+  end
+
   # A rule's chosen option in words; "not chosen yet" when the methodology
   # holds no position and the member has not picked one.
   def self.rule_option_label(rule_key, option)

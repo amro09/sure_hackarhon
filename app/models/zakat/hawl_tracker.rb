@@ -12,7 +12,34 @@ class Zakat::HawlTracker
   MONEY_CATEGORIES = %i[cash stocks crypto gold_investment].freeze
   SUGGESTION_LOOKBACK = 3.years
 
+  # Manual categories counted, at today's value from their acquisition date,
+  # in the continuity scan (manual entries have no balance history).
+  MANUAL_SCAN_CATEGORIES = %i[cash gold silver stocks investment business_inventory].freeze
+
   Point = Data.define(:date, :wealth, :nisab)
+
+  # The nisab_continuity rule applied to the Hawl so far, day by day.
+  # start_on: the Hawl start; effective_start_on: where the Hawl stands after
+  # any break (nil while wealth is still below Nisab); broken_on: the last day
+  # that broke it; known_from: the first day every counted account has a
+  # balance (days before it are unknown, never zero); estimated: the start
+  # could not be checked from the first day; approximation: today's metal
+  # price stood in for days with no stored rate.
+  Continuity = Data.define(:rule, :start_on, :through, :effective_start_on, :broken_on, :known_from,
+                           :estimated, :approximation, :manual_included) do
+    def broken? = !broken_on.nil?
+    def running? = !effective_start_on.nil?
+
+    def completes_on
+      effective_start_on && Zakat::HijriDate.from_date(effective_start_on).next_year.to_date
+    end
+
+    def to_h
+      { rule: rule, start_on: start_on, through: through, effective_start_on: effective_start_on, broken_on: broken_on,
+        known_from: known_from, estimated: estimated, approximation: approximation, manual_included: manual_included,
+        completes_on: completes_on }
+    end
+  end
 
   attr_reader :profile, :today
 
@@ -111,6 +138,23 @@ class Zakat::HawlTracker
     end
   end
 
+  # The nisab_continuity rule over the Hawl so far (ALG-HAWL-01/02 in the
+  # research). continuous: a known day whose included total is below that
+  # day's Nisab breaks the Hawl, and a new one starts on the next day at or
+  # above Nisab. start_and_end (Hanafi): only the start and the end count, but
+  # a total of zero ends the Hawl. Unknown days (before an account's first
+  # balance) neither break nor confirm it. nil when there is nothing to check:
+  # no rule, no start, no price, or no counted account or manual entry.
+  def continuity(rule: profile.resolved_rules["nisab_continuity"], start_on: self.start_on, basis: profile.nisab_basis)
+    return nil if rule.blank? || start_on.nil?
+
+    through = [ today, Zakat::HijriDate.from_date(start_on).next_year.to_date ].min
+    return nil if through < start_on
+
+    @continuity ||= {}
+    @continuity[[ rule, start_on, basis.to_s ]] ||= scan_continuity(rule.to_s, start_on, through, basis.to_s)
+  end
+
   def chart_payload
     {
       granularity: "week",
@@ -123,6 +167,85 @@ class Zakat::HawlTracker
   end
 
   private
+    def scan_continuity(rule, start_on, through, basis)
+      dates = (start_on..through).to_a
+      manual = manual_scan_items
+      return nil if money_accounts.empty? && manual.empty?
+
+      nisabs, approximation = daily_nisab(dates, basis)
+      return nil if nisabs.nil?
+
+      totals = totals_on(dates)
+      known_from = coverage_start
+      effective = start_on
+      broken_on = nil
+
+      dates.each do |date|
+        next if known_from && date < known_from
+
+        total = totals[date] + manual.sum(BigDecimal(0)) { |item| item.acquired_on.nil? || item.acquired_on <= date ? item.value : 0 }
+        nisab = nisabs[date]
+        if effective.nil?
+          effective = date if total >= nisab
+        elsif (rule == "start_and_end" && !total.positive?) || (rule == "continuous" && total < nisab)
+          broken_on = date
+          effective = nil
+        end
+      end
+
+      Continuity.new(
+        rule: rule, start_on: start_on, through: through, effective_start_on: effective, broken_on: broken_on,
+        known_from: known_from, estimated: known_from.present? && known_from > start_on && (effective.nil? || effective <= known_from),
+        approximation: approximation, manual_included: manual.any?
+      )
+    end
+
+    # The first day every counted money account has a balance row; nil when
+    # no account counts (manual entries only). An account with no rows at all
+    # leaves every day unknown.
+    def coverage_start
+      return nil if money_accounts.empty?
+
+      firsts = Balance.where(account_id: money_accounts.keys).group(:account_id).minimum(:date)
+      firsts.size < money_accounts.size ? today.next_day : firsts.values.max
+    end
+
+    # Manual entries that hold money or metal by value, counted at today's
+    # value from their acquisition date (from the start when unknown).
+    def manual_scan_items
+      @manual_scan_items ||= collector.items.select do |item|
+        item.manual? && item.category.in?(MANUAL_SCAN_CATEGORIES) && !item.value.nil? &&
+          item.treatment != "exclude" && item.usage != "personal_jewelry"
+      end
+    end
+
+    # Each day's Nisab from the stored XAU/XAG rate on or before it (carried
+    # forward). Days with no stored rate use today's price, and the result is
+    # flagged as an approximation. nil when there is no price at all.
+    def daily_nisab(dates, basis)
+      grams = profile.rulebook.nisab_grams(basis)
+      code = Zakat::MetalPrices::METALS.fetch(basis.to_sym)
+      rows = ExchangeRate.where(from_currency: code, to_currency: profile.currency, date: ..dates.last)
+                         .order(:date).pluck(:date, :rate)
+                         .select { |_date, rate| ExchangeRate.valid_rate?(rate) }
+      current = profile.metal_prices(date: today)[basis]
+      approximation = false
+      index = -1
+
+      nisabs = dates.index_with do |date|
+        index += 1 while index + 1 < rows.size && rows[index + 1][0] <= date
+        if index >= 0
+          BigDecimal(rows[index][1].to_s) / Zakat::TROY_OUNCE_GRAMS * grams
+        else
+          return [ nil, true ] if current.missing?
+
+          approximation = true
+          current.per_gram * grams
+        end
+      end
+      [ nisabs, approximation ]
+    end
+
     def compute_suggested_start
       nisab = current_nisab
       from = [ earliest_balance_date, today - SUGGESTION_LOOKBACK ].compact.max

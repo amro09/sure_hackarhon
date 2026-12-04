@@ -13,8 +13,9 @@ class Zakat::Calculator
   Result = Data.define(
     :currency, :date, :hawl_start, :methodology, :rules, :rulebook_version, :nisab_basis, :prices,
     :lines, :pools, :steps, :missing, :total_assets, :total_deductions, :net_wealth, :nisab, :rate,
-    :zakat_due, :above_nisab
+    :zakat_due, :above_nisab, :status, :projected_zakat_due, :continuity
   ) do
+    def hawl_not_completed? = status == :hawl_not_completed
     def asset_lines = lines.select(&:asset?)
     def liability_lines = lines.select(&:liability?)
     def blocking_missing? = missing.any?(&:blocking)
@@ -94,6 +95,11 @@ class Zakat::Calculator
       due = pools.any? { |pool| pool.zakat_due.nil? && pool.total.positive? } ? nil : pools.sum(BigDecimal(0)) { |pool| pool.zakat_due || 0 }
       nisab = combine? ? pools.first.nisab : nisab_for(nisab_basis)
       above = combine? ? pools.first.above_nisab : pools.any?(&:above_nisab)
+      missing = missing(asset_lines, deduction)
+      continuity = hawl_continuity
+      status = status_for(missing, due, above, continuity)
+      projected = status == :hawl_not_completed ? projection_from(continuity.effective_start_on) : nil
+      due = BigDecimal(0) if status == :hawl_not_completed
 
       Result.new(
         currency: currency, date: date, hawl_start: hawl_start,
@@ -101,10 +107,42 @@ class Zakat::Calculator
         rules: rules, rulebook_version: rulebook.version, nisab_basis: nisab_basis, prices: prices,
         lines: asset_lines + liability_lines, pools: pools,
         steps: steps(total_assets, total_deductions, net, pools, rate, due),
-        missing: missing(asset_lines, deduction),
+        missing: missing,
         total_assets: total_assets, total_deductions: total_deductions, net_wealth: net,
-        nisab: nisab, rate: rate, zakat_due: due&.round(2), above_nisab: above
+        nisab: nisab, rate: rate, zakat_due: due&.round(2), above_nisab: above,
+        status: status, projected_zakat_due: projected, continuity: continuity
       )
+    end
+
+    # ALG-STATUS-01: missing information first, then Nisab, then the Hawl. A
+    # Hawl the nisab_continuity rule broke, and that has not run a full year
+    # since, owes nothing yet; the amount it would owe is kept as a projection.
+    #
+    # After a break the wealth is tested on the scan: still below Nisab means
+    # below_nisab; back at or above it means a new Hawl that has not run a
+    # year (its lowest-balance figures belong to the new start, not the old).
+    def status_for(missing, due, above, continuity)
+      return :missing_information if missing.any?(&:blocking) || due.nil?
+      if continuity&.broken?
+        return :below_nisab unless continuity.running?
+        return :hawl_not_completed if continuity.completes_on > date
+      end
+      return :below_nisab unless above
+
+      :due
+    end
+
+    # What would be due on the same day if the Hawl that restarted on
+    # +start+ were complete: the same calculation from the new start.
+    def projection_from(start)
+      Zakat::Calculator.new(profile, date: date, hawl_start: start, overrides: @overrides.merge(continuity: nil)).result.zakat_due&.round(2)
+    end
+
+    def hawl_continuity
+      return @overrides[:continuity] if @overrides.key?(:continuity)
+      return nil if hawl_start.nil?
+
+      Zakat::HawlTracker.new(profile, today: date).continuity(rule: rules["nisab_continuity"], start_on: hawl_start, basis: nisab_basis)
     end
 
     def combine?

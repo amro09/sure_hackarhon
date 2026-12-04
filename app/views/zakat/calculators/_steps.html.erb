@@ -14,7 +14,10 @@
     <% elsif result.blocking_missing? %>
       <p class="text-xs text-warning mt-1"><%= t("zakat.calculators.steps.incomplete") %></p>
     <% end %>
+    <p class="text-xs text-secondary mt-1"><%= t("zakat.statuses.#{result.status}") %></p>
   </div>
+
+  <%= render "zakat/shared/continuity", continuity: result.continuity, projected: result.projected_zakat_due, currency: currency %>
 
   <dl class="space-y-2 text-sm">
     <%= render DS::DetailRow.new(label: t("zakat.calculators.steps.total_assets")) do |row| %>

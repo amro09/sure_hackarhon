@@ -120,7 +120,10 @@ class Assistant::Function::ZakatToolsTest < ActiveSupport::TestCase
 
     assert_equal I18n.t("zakat.shared.not_covered"), minor[:status]
     assert_equal I18n.t("zakat.scholar_choices.minor_accounts.options.include"), minor[:your_choice]
-    assert_equal Zakat::SCHOLAR_CHOICES.keys.sort, result[:not_covered].map { |entry| entry[:key] }.sort
+    # Rulebook v2 answers Nisab continuity (nisab_continuity), so it is no
+    # longer listed as a question the rulebook does not cover.
+    assert_equal (Zakat::SCHOLAR_CHOICES.keys - %w[nisab_during_hawl]).sort, result[:not_covered].map { |entry| entry[:key] }.sort
+    assert Zakat::Rulebook.current.rule?("nisab_continuity")
   end
 
   test "an unknown topic is refused with the valid ones" do

@@ -114,7 +114,7 @@
       <p class="text-xs text-secondary mt-1"><%= t("zakat.shared.not_covered") %></p>
     </div>
     <%= f.fields_for :scholar_choices, OpenStruct.new(profile.scholar_choices.to_h) do |sf| %>
-      <% Zakat::SCHOLAR_CHOICES.each do |choice_key, options| %>
+      <% Zakat.open_scholar_choices.each do |choice_key, options| %>
         <%= sf.select choice_key,
               options.map { |option| [ t("zakat.scholar_choices.#{choice_key}.options.#{option}"), option ] },
               { label: t("zakat.scholar_choices.#{choice_key}.title"), include_blank: t("zakat.profiles.form.not_decided"),

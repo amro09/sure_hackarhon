@@ -112,7 +112,7 @@ class Assistant::Function::GetZakatRulings < Assistant::Function
     end
 
     def not_covered
-      Zakat::SCHOLAR_CHOICES.map do |key, options|
+      Zakat.open_scholar_choices.map do |key, options|
         {
           key: key,
           question: I18n.t("zakat.scholar_choices.#{key}.title"),
