@@ -13,7 +13,16 @@ class Zakat::RemindersTest < ActiveSupport::TestCase
     stub_gold(100) # Nisab 8,500 USD
   end
 
+  # Reminders are computed for dates up to and past the due date; a price
+  # observed today is stale for those dates (H-02), so the same price is also
+  # stored as a daily history for the whole period.
   def stub_gold(per_gram)
+    if per_gram
+      store_daily_rates(from: "XAU", start_on: Date.new(2026, 1, 1), end_on: Date.new(2027, 6, 30), per_gram: per_gram)
+      store_daily_rates(from: "XAG", start_on: Date.new(2026, 1, 1), end_on: Date.new(2027, 6, 30), per_gram: 1)
+    else
+      ExchangeRate.where(from_currency: %w[XAU XAG]).delete_all
+    end
     ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
     ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: "XAU")).returns(OpenStruct.new(rate: per_gram * Zakat::TROY_OUNCE_GRAMS, date: Date.current)) if per_gram
   end

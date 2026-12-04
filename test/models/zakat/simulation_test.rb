@@ -7,7 +7,11 @@ class Zakat::SimulationTest < ActiveSupport::TestCase
     @user = users(:family_member)
     @profile = Zakat::Profile.create!(user: @user, family: @user.family, currency: "USD", methodology: "hanafi", nisab_basis: "gold", hawl_start_on: Date.new(2026, 2, 18))
     @savings = @profile.manual_assets.create!(name: "Savings", kind: "cash", amount: 20_000, currency: "USD")
-    @date = Date.new(2026, 12, 4)
+    # The Hawl that started 2026-02-18 ends on 2027-02-08 (1 Ramadan 1448).
+    # The simulation compares definitive amounts, so it is run on that day,
+    # with a stored price history for the Hawl scan (F-APP-01, H-02/H-03).
+    @date = Date.new(2027, 2, 8)
+    store_synthetic_metal_prices(start_on: Date.new(2026, 2, 1), end_on: @date)
     ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
     ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: "XAU")).returns(OpenStruct.new(rate: 100 * Zakat::TROY_OUNCE_GRAMS, date: @date))
     ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: "XAG")).returns(OpenStruct.new(rate: Zakat::TROY_OUNCE_GRAMS, date: @date))
@@ -15,6 +19,14 @@ class Zakat::SimulationTest < ActiveSupport::TestCase
 
   def simulate(params = {})
     Zakat::Simulation.new(@profile, params, date: @date)
+  end
+
+  test "mid-Hawl, the simulation reports no amount due yet, only the projection" do
+    simulation = Zakat::Simulation.new(@profile, {}, date: Date.new(2026, 12, 4))
+
+    assert_equal :hawl_not_completed, simulation.real.status
+    assert_nil simulation.real.zakat_due
+    assert_equal BigDecimal(500), simulation.real.projected_zakat_due
   end
 
   test "without inputs the simulation equals the real figures" do

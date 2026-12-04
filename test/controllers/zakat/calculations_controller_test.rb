@@ -118,6 +118,8 @@ class Zakat::CalculationsControllerTest < ActionDispatch::IntegrationTest
     # missing and their wealth is the entry below.
     profile = Zakat::Profile.create!(user: @member, family: @member.family, currency: "USD", methodology: "hanafi", nisab_basis: "gold", hawl_start_on: Date.new(2026, 2, 18))
     profile.manual_assets.create!(name: "Savings", kind: "cash", amount: 20_000, currency: "USD")
+    # The Hawl is confirmed day by day from stored prices (H-02/H-03).
+    store_synthetic_metal_prices(start_on: Date.new(2026, 2, 1), end_on: Date.new(2027, 2, 28))
 
     travel_to Date.new(2027, 2, 9) do
       sign_in @member

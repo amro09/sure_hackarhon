@@ -14,8 +14,12 @@ class Zakat::MetalPricesTest < ActiveSupport::TestCase
     prices = Zakat::MetalPrices.new(currency: "ILS", date: @date)
 
     assert prices.gold.live?
-    assert_equal BigDecimal("388.6704"), prices.gold.per_gram
-    assert_equal BigDecimal("4.7400"), prices.silver.per_gram
+    # F-APP-05: the per-gram price is kept exact (no 4-dp rounding before the
+    # Nisab is computed); it still rounds to the familiar display values.
+    assert_equal BigDecimal(12089) / Zakat::TROY_OUNCE_GRAMS, prices.gold.per_gram
+    assert_equal BigDecimal("147.43") / Zakat::TROY_OUNCE_GRAMS, prices.silver.per_gram
+    assert_equal BigDecimal("388.6704"), prices.gold.per_gram.round(4)
+    assert_equal BigDecimal("4.7400"), prices.silver.per_gram.round(4)
     assert_equal "XAU/ILS", prices.gold.pair
     assert_equal @date, prices.gold.date
     assert prices.complete?

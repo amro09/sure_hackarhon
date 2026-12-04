@@ -7,15 +7,38 @@
 # Overrides, for the simulator: rules: (a full rule set), nisab_basis:,
 # prices: { gold:, silver: } per gram, item_values: { item key => value },
 # extra_items: [Zakat::AssetCollector::Item], scholar_choices:.
+#
+# The result contract (one status, and only the amounts that status allows):
+#   :due                  Nisab and Hawl met: zakat_due is the amount.
+#   :below_nisab          the evidence shows wealth below Nisab: zakat_due 0.
+#   :hawl_not_completed   no anniversary reached yet: zakat_due nil;
+#                         projected_zakat_due says what a complete Hawl would owe.
+#   :insufficient_history the anniversary rests on a start the history cannot
+#                         confirm: zakat_due nil; estimated_zakat_due.
+#   :requires_review      the amount depends on facts the data does not record
+#                         (which money was spent first): zakat_due nil;
+#                         lower_bound..upper_bound.
+#   :missing_information  something blocking is unknown: zakat_due nil.
+# +blockers+ lists every reason that applies, not only the one that decided
+# the status. When the requested date is after a completed anniversary, the
+# assessment is made on that anniversary (+assessed_on+), with the balances,
+# prices and rates of that day; +requested_on+ keeps the date asked for.
 class Zakat::Calculator
   POOLS = %i[gold silver money].freeze
+  STATUSES = %i[due below_nisab hawl_not_completed insufficient_history requires_review missing_information].freeze
+  # Missing figures that can only lower wealth (a debt's due amount): when
+  # the assets alone are below Nisab, they cannot change the outcome.
+  DEBT_ONLY_MISSING = %i[currently_due due_within_year].freeze
 
   Result = Data.define(
     :currency, :date, :hawl_start, :methodology, :rules, :rulebook_version, :nisab_basis, :prices,
     :lines, :pools, :steps, :missing, :total_assets, :total_deductions, :net_wealth, :nisab, :rate,
-    :zakat_due, :above_nisab, :status, :projected_zakat_due, :continuity
+    :zakat_due, :above_nisab, :status, :projected_zakat_due, :continuity,
+    :requested_on, :assessed_on, :estimated_zakat_due, :lower_bound, :upper_bound, :blockers, :anniversaries
   ) do
     def hawl_not_completed? = status == :hawl_not_completed
+    def definitive? = status.in?(%i[due below_nisab])
+    def bounded? = !lower_bound.nil?
     def asset_lines = lines.select(&:asset?)
     def liability_lines = lines.select(&:liability?)
     def blocking_missing? = missing.any?(&:blocking)
@@ -82,6 +105,9 @@ class Zakat::Calculator
     end
 
     def build_result
+      redated = assessment_on_anniversary
+      return redated if redated
+
       asset_lines = items.select(&:asset?).map { |item| asset_line(item) }
       deduction = Zakat::DebtDeduction.new(items: items, rule: rules.fetch("debt_deduction"))
       liability_lines = deduction.lines
@@ -91,58 +117,159 @@ class Zakat::Calculator
       net = [ total_assets - total_deductions, BigDecimal(0) ].max
       rate = rulebook.rate
 
-      pools = combine? ? combined_pool(net, total_assets, total_deductions) : separate_pools(asset_lines, total_deductions)
-      due = pools.any? { |pool| pool.zakat_due.nil? && pool.total.positive? } ? nil : pools.sum(BigDecimal(0)) { |pool| pool.zakat_due || 0 }
+      pools = build_pools(asset_lines, total_assets, total_deductions, :zakatable)
+      bounded = asset_lines.any? { |line| line.included && line.bounded? }
+      lower_pools = bounded ? build_pools(asset_lines, total_assets, total_deductions, :zakatable_lower) : pools
+      due = pool_due(pools)
+      lower_due = pool_due(lower_pools)
       nisab = combine? ? pools.first.nisab : nisab_for(nisab_basis)
       above = combine? ? pools.first.above_nisab : pools.any?(&:above_nisab)
       missing = missing(asset_lines, deduction)
       continuity = hawl_continuity
-      status = status_for(missing, due, above, continuity)
-      projected = status == :hawl_not_completed ? projection_from(continuity.effective_start_on) : nil
-      due = BigDecimal(0) if status == :hawl_not_completed
+      below_definite = below_nisab_whatever_debts?(asset_lines, missing, nisab)
+      status = status_for(missing, due, above, continuity, bounded && lower_due != due, below_definite)
+      projected = status == :hawl_not_completed ? projection_from(running_start(continuity)) : nil
+
+      amount = case status
+      when :due then due
+      when :below_nisab then BigDecimal(0)
+      end
 
       Result.new(
         currency: currency, date: date, hawl_start: hawl_start,
         methodology: @overrides[:methodology] || profile.methodology,
         rules: rules, rulebook_version: rulebook.version, nisab_basis: nisab_basis, prices: prices,
         lines: asset_lines + liability_lines, pools: pools,
-        steps: steps(total_assets, total_deductions, net, pools, rate, due),
+        steps: steps(total_assets, total_deductions, net, pools, rate, amount),
         missing: missing,
         total_assets: total_assets, total_deductions: total_deductions, net_wealth: net,
-        nisab: nisab, rate: rate, zakat_due: due&.round(2), above_nisab: above,
-        status: status, projected_zakat_due: projected, continuity: continuity
+        nisab: nisab, rate: rate, zakat_due: amount&.round(2), above_nisab: above,
+        status: status, projected_zakat_due: projected, continuity: continuity,
+        requested_on: @overrides[:requested_on] || date, assessed_on: date,
+        estimated_zakat_due: status == :insufficient_history ? due&.round(2) : nil,
+        lower_bound: status == :requires_review ? lower_due&.round(2) : nil,
+        upper_bound: status == :requires_review ? due&.round(2) : nil,
+        blockers: blockers_for(status, missing, continuity, bounded && lower_due != due),
+        anniversaries: anniversaries.map { |start, ends, _| { start_on: start, ends_on: ends } }
       )
     end
 
-    # ALG-STATUS-01: missing information first, then Nisab, then the Hawl. A
-    # Hawl the nisab_continuity rule broke, and that has not run a full year
-    # since, owes nothing yet; the amount it would owe is kept as a projection.
-    #
-    # After a break the wealth is tested on the scan: still below Nisab means
-    # below_nisab; back at or above it means a new Hawl that has not run a
-    # year (its lowest-balance figures belong to the new start, not the old).
-    def status_for(missing, due, above, continuity)
+    def build_pools(asset_lines, total_assets, deductions, amount)
+      if combine?
+        combined_pool(asset_lines, total_assets, deductions, amount)
+      else
+        separate_pools(asset_lines, deductions, amount)
+      end
+    end
+
+    def pool_due(pools)
+      return nil if pools.any? { |pool| pool.zakat_due.nil? && pool.total.positive? }
+
+      pools.sum(BigDecimal(0)) { |pool| pool.zakat_due || 0 }
+    end
+
+    # ALG-STATUS-01. Missing information first (unless the assets alone are
+    # already below Nisab and only debt figures are missing), then the Hawl:
+    # Zakat is owed only on a completed anniversary, never before it, then
+    # Nisab on that day, then whether the amount is determined.
+    def status_for(missing, due, above, continuity, undetermined, below_definite)
+      return :below_nisab if below_definite
       return :missing_information if missing.any?(&:blocking) || due.nil?
-      if continuity&.broken?
-        return :below_nisab unless continuity.running?
-        return :hawl_not_completed if continuity.completes_on > date
+
+      unless @overrides[:projection] || hawl_start.nil?
+        entry = anniversaries.find { |_start, ends, _censored| ends == date }
+        if entry.nil?
+          return :below_nisab if continuity && !continuity.running? && !above
+
+          return :hawl_not_completed
+        end
+        return :insufficient_history if entry[2] || @overrides[:censored]
       end
       return :below_nisab unless above
+      return :requires_review if undetermined
 
       :due
     end
 
-    # What would be due on the same day if the Hawl that restarted on
-    # +start+ were complete: the same calculation from the new start.
+    def blockers_for(status, missing, continuity, undetermined)
+      found = missing.select(&:blocking).map(&:key)
+      found << :hawl_not_completed if status == :hawl_not_completed
+      found << :history_before_start_unknown if status == :insufficient_history
+      found << :spending_order_unknown if undetermined
+      found << :price_or_rate_gaps if continuity&.approximation
+      found << :hawl_start_unknown if hawl_start.nil? && !@overrides[:projection]
+      found.uniq
+    end
+
+    # The assets alone (everything that counts toward Nisab) are below Nisab,
+    # and the only blocking gaps are debt figures, which can only lower wealth.
+    def below_nisab_whatever_debts?(asset_lines, missing, nisab)
+      blocking = missing.select(&:blocking)
+      return false if nisab.nil? || blocking.empty? || !blocking.all? { |info| info.key.in?(DEBT_ONLY_MISSING) }
+
+      asset_lines.sum(BigDecimal(0)) { |line| line.nisab_amount || 0 } < nisab
+    end
+
+    # Completed Hawls up to the date: [[start, anniversary, censored], ...].
+    # From the day-by-day scan when there is one; otherwise the Hijri
+    # anniversaries of the Hawl start (nothing to check them against).
+    def anniversaries
+      @anniversaries ||= begin
+        continuity = hawl_continuity
+        if hawl_start.nil? || @overrides[:projection]
+          []
+        elsif continuity && continuity.known_days.positive? &&
+              !(continuity.completed.empty? && continuity.unknown_days.positive? && !continuity.broken?)
+          continuity.completed
+        else
+          # The Hawl could not be checked day by day (no counted account, or
+          # days without a balance or a price and no break seen): the calendar
+          # anniversaries, each unverified when a scan was attempted.
+          list = []
+          start = hawl_start
+          while (ends = Zakat::HijriDate.from_date(start).next_year.to_date) <= date
+            list << [ start, ends, !continuity.nil? ]
+            start = ends
+          end
+          list
+        end
+      end
+    end
+
+    # When the date asked for is after the latest completed anniversary, the
+    # assessment is that anniversary's: re-run on that day.
+    def assessment_on_anniversary
+      return nil if @overrides[:assessed_on_anniversary] || @overrides[:projection]
+
+      start, ends, censored = anniversaries.last
+      return nil if ends.nil? || ends >= date
+
+      Zakat::Calculator.new(
+        profile, date: ends, hawl_start: start,
+        overrides: @overrides.except(:continuity).merge(assessed_on_anniversary: true, requested_on: date, censored: censored)
+      ).result
+    end
+
+    def running_start(continuity)
+      return continuity.effective_start_on if continuity&.running?
+
+      anniversaries.last&.dig(1) || hawl_start
+    end
+
+    # What would be due on the same day if the Hawl that started on +start+
+    # were complete: the same calculation from that start, Hawl not checked.
     def projection_from(start)
-      Zakat::Calculator.new(profile, date: date, hawl_start: start, overrides: @overrides.merge(continuity: nil)).result.zakat_due&.round(2)
+      return nil if start.nil?
+
+      projected = Zakat::Calculator.new(profile, date: date, hawl_start: start, overrides: @overrides.merge(continuity: nil, projection: true)).result
+      (projected.zakat_due || projected.upper_bound)&.round(2)
     end
 
     def hawl_continuity
       return @overrides[:continuity] if @overrides.key?(:continuity)
       return nil if hawl_start.nil?
 
-      Zakat::HawlTracker.new(profile, today: date).continuity(rule: rules["nisab_continuity"], start_on: hawl_start, basis: nisab_basis)
+      @hawl_continuity ||= Zakat::HawlTracker.new(profile, today: date).continuity(rule: rules["nisab_continuity"], start_on: hawl_start, basis: nisab_basis)
     end
 
     def combine?
@@ -151,14 +278,22 @@ class Zakat::Calculator
 
     # --- Nisab ---------------------------------------------------------------
 
+    # Exact: the per-gram price is used as observed (no rounding before the
+    # comparison; amounts are rounded once, at the end).
     def nisab_for(basis)
       price = prices[basis]
-      price.missing? ? nil : (price.per_gram * rulebook.nisab_grams(basis)).round(4)
+      price.missing? ? nil : price.per_gram * rulebook.nisab_grams(basis)
     end
 
-    def combined_pool(net, total, deductions)
+    # The Nisab test uses everything that counts toward Nisab (nisab_amount);
+    # the amount uses what is counted (+amount+: :zakatable, or
+    # :zakatable_lower for the lower bound).
+    def combined_pool(asset_lines, total, deductions, amount)
       nisab = nisab_for(nisab_basis)
-      above = nisab && net.positive? && net >= nisab
+      toward_nisab = asset_lines.sum(BigDecimal(0)) { |line| line.nisab_amount || 0 }
+      counted = asset_lines.select(&:included).sum(BigDecimal(0)) { |line| line.public_send(amount) }
+      net = [ counted - deductions, BigDecimal(0) ].max
+      above = nisab && (toward_nisab - deductions).positive? && toward_nisab - deductions >= nisab
       due = nisab.nil? ? nil : (above ? net * rulebook.rate : BigDecimal(0))
       [ Pool.new(key: :combined, total: total, deductions: deductions, net: net, nisab: nisab, nisab_basis: nisab_basis, above_nisab: above, zakat_due: due) ]
     end
@@ -166,21 +301,24 @@ class Zakat::Calculator
     # Gold and silver are each tested against their own Nisab; money and
     # trade goods against the member's choice for them, else their Nisab
     # basis. Debts come off money first, then gold, then silver.
-    def separate_pools(asset_lines, deductions)
+    def separate_pools(asset_lines, deductions, amount)
       remaining = deductions
       %i[money gold silver].map { |key|
-        total = asset_lines.select { |line| line.included && line.pool == key }.sum(BigDecimal(0), &:zakatable)
-        taken = [ remaining, total ].min
+        in_pool = asset_lines.select { |line| line.pool == key }
+        total = in_pool.select(&:included).sum(BigDecimal(0), &:zakatable)
+        counted = in_pool.select(&:included).sum(BigDecimal(0)) { |line| line.public_send(amount) }
+        toward_nisab = in_pool.sum(BigDecimal(0)) { |line| line.nisab_amount || 0 }
+        taken = [ remaining, toward_nisab ].min
         remaining -= taken
-        net = total - taken
+        net = [ counted - taken, BigDecimal(0) ].max
         basis = case key
         when :gold then "gold"
         when :silver then "silver"
         else scholar_choice(:trade_goods_valuation) || nisab_basis
         end
         nisab = nisab_for(basis)
-        above = nisab && net.positive? && net >= nisab
-        due = if total.zero? then BigDecimal(0)
+        above = nisab && (toward_nisab - taken).positive? && toward_nisab - taken >= nisab
+        due = if toward_nisab.zero? then BigDecimal(0)
         elsif nisab.nil? then nil
         else above ? net * rulebook.rate : BigDecimal(0)
         end
@@ -221,7 +359,8 @@ class Zakat::Calculator
       end
       metals |= items.select { |item| item.asset? && item.by_weight? && prices[metal_of(item)].missing? }.map { |item| metal_of(item) }
       metals.uniq.map do |metal|
-        Zakat::AssetCollector::MissingInfo.new(key: :price, item_key: "price:#{metal}", name: I18n.t("zakat.metals.#{metal}"), blocking: true)
+        key = prices[metal].stale? ? :price_stale : :price
+        Zakat::AssetCollector::MissingInfo.new(key: key, item_key: "price:#{metal}", name: I18n.t("zakat.metals.#{metal}"), blocking: true)
       end
     end
 
@@ -237,7 +376,7 @@ class Zakat::Calculator
       price = prices[metal_of(item)]
       return nil if price.missing?
 
-      (item.weight_grams * (item.purity || 1) * price.per_gram).round(4)
+      item.weight_grams * (item.purity || 1) * price.per_gram
     end
 
     def pool_of(item)
@@ -250,12 +389,15 @@ class Zakat::Calculator
 
     def asset_line(item)
       value = value_of(item)
-      line = ->(included, rule, reason, amount: value, params: {}, approximation: false, deferred: nil, deferred_kind: nil) {
+      line = ->(included, rule, reason, amount: value, params: {}, approximation: false, deferred: nil, deferred_kind: nil,
+                toward_nisab: nil, lower: nil) {
+        counted = included ? BigDecimal(amount.to_s) : BigDecimal(0)
         Zakat::BreakdownLine.new(
           item_key: item.key, source: item.source, name: item.name, category: item.category, side: :asset,
-          value: value, zakatable: included ? BigDecimal(amount.to_s) : BigDecimal(0), included: included,
+          value: value, zakatable: counted, included: included,
           rule: rule, reason: reason, reason_params: params, pool: pool_of(item), approximation: approximation,
-          deferred: deferred, deferred_kind: deferred && deferred_kind
+          deferred: deferred, deferred_kind: deferred && deferred_kind,
+          nisab_amount: toward_nisab, zakatable_lower: included && lower ? BigDecimal(lower.to_s) : nil
         )
       }
 
@@ -265,7 +407,10 @@ class Zakat::Calculator
       return line.call(true, :user_choice, :included_by_you) if item.treatment == "include"
 
       if acquired_this_hawl?(item) && rules["acquired_during_hawl"] == "separate_hawl"
-        return line.call(false, "acquired_during_hawl", :acquired_separate_hawl, params: { date: I18n.l(item.acquired_on) })
+        # Its own Hawl has not run, so it is not counted in the amount, but it
+        # counts toward Nisab (rulebook acquired_during_hawl note).
+        return line.call(false, "acquired_during_hawl", :acquired_separate_hawl, params: { date: I18n.l(item.acquired_on) },
+                         toward_nisab: value)
       end
 
       rule_line(item, value, line)
@@ -311,10 +456,15 @@ class Zakat::Calculator
       end
       return line.call(true, "acquired_during_hawl", :cash_no_history, approximation: true) if item.hawl_floor.nil?
 
+      # The lowest balance is the most that can be a year old (if withdrawals
+      # spent the newest money first); the opening balance less every fall is
+      # the least (oldest money spent first). The whole balance counts toward Nisab.
       floor = [ item.hawl_floor, value ].min
+      lower = [ item.hawl_floor_lower || floor, floor ].min
       line.call(true, "acquired_during_hawl", :cash_separate_hawl, amount: floor, approximation: true,
                 params: { date: I18n.l(hawl_start) }, deferred: younger,
-                deferred_kind: school == "maliki" ? :not_yet_due : :advance_payment)
+                deferred_kind: school == "maliki" ? :not_yet_due : :advance_payment,
+                toward_nisab: value, lower: lower)
     end
 
     # The school whose labels apply: the methodology, or a custom one's base.

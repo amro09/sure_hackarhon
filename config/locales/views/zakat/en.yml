@@ -145,9 +145,12 @@ en:
         purity: "%{name}: purity not given, counted as pure (24k) metal."
         due_within_year: "%{name}: enter how much falls due within the coming year."
         currently_due: "%{name}: confirm how much is already due and unpaid now."
-        price: "%{name}: today's price is missing; enter your own price per gram in Settings."
+        price: "%{name}: no price for this date; enter your own price per gram in Settings (it applies from the day you enter it)."
+        price_stale: "%{name}: the latest price is too old for this date, so it is not used."
+        balance_history: "%{name}: no balance is recorded on or before this date, so its value then is unknown."
         inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
     assets:
+      overdraft_name: "%{name} (overdrawn)"
       index:
         title: Assets
         subtitle: Your share of every account you can see, and the wealth you add by hand.
@@ -214,6 +217,7 @@ en:
           loan_instalment: the loan's current instalment
           card_statement: the card's balance at its last statement
           card_balance: the card's current balance
+          overdraft: the overdrawn balance
         cancel: Cancel
         save: Save
       update:
@@ -335,6 +339,7 @@ en:
         hawl_not_complete: "You can save the yearly record when your Hawl ends on %{hijri} (%{date})."
         prices_missing: Both the gold and the silver price are needed to save a record; enter your own prices in Settings.
         missing_information: Answer the missing information above before saving a record.
+        result_not_definitive: The amount for this Hawl is an estimate or a range because some history is unknown, so it cannot be saved as a final record. Add the missing balance or price history first.
       csv:
         hawl_start_on: Hawl start
         hawl_end_on: Hawl end
@@ -556,6 +561,8 @@ en:
       missing_information: Missing information; the amount is not final.
       below_nisab: Below Nisab; nothing is due.
       hawl_not_completed: Hawl not completed; nothing is due yet.
+      insufficient_history: Not enough history to confirm the Hawl; the amount shown is an estimate, not a final figure.
+      requires_review: The history allows more than one answer; the amount lies in the range shown and needs your review.
       due: Nisab and Hawl are met under your settings.
     continuity:
       broken_title: Your Hawl did not stay at or above Nisab

@@ -28,7 +28,9 @@ class Api::V1::Zakat::SummariesControllerTest < ActionDispatch::IntegrationTest
     dashboard = Zakat::Dashboard.new(@profile)
     assert_equal "USD", body["currency"]
     assert_equal dashboard.result.total_assets.to_d.round(2).to_f, body["total_assets"]
-    assert_equal dashboard.result.zakat_due&.to_d&.round(2)&.to_f, body["zakat_due"]
+    expected_due = dashboard.result.zakat_due&.to_d&.round(2)&.to_f
+    expected_due.nil? ? assert_nil(body["zakat_due"]) : assert_equal(expected_due, body["zakat_due"])
+    assert_equal dashboard.result.status.to_s, body["status"]
     assert_equal({ "per_gram" => 100.0, "source" => "manual", "provider" => nil, "date" => Date.current.iso8601 }, body.dig("prices", "gold").slice("per_gram", "source", "provider", "date"))
     assert body.key?("missing_information")
     assert body.key?("hawl")

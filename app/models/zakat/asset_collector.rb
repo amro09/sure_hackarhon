@@ -26,7 +26,8 @@ class Zakat::AssetCollector
     :key, :source, :name, :category, :side, :value, :original, :share,
     :weight_grams, :purity, :usage, :intent, :treatment, :collectability,
     :due_within_year, :due_within_year_source, :currently_due, :currently_due_suggestion, :currently_due_suggestion_source,
-    :acquired_on, :hawl_floor, :hawl_floor_source,
+    :acquired_on, :hawl_floor, :hawl_floor_source, :hawl_floor_lower,
+    :balance_on, :balance_history_missing, :overdraft_of,
     :account_id, :manual_asset_id, :accountable_type, :subtype,
     keyword_init: true
   ) do
@@ -125,6 +126,7 @@ class Zakat::AssetCollector
   def missing_for(item, rules: profile.resolved_rules)
     rules = rules.to_h.stringify_keys
     key = if item.share.to_d.zero? then nil
+    elsif item.balance_history_missing then :balance_history
     elsif !item.known? then :conversion
     elsif item.treatment != "auto" then nil
     elsif item.category.in?(NEEDS_INTENT) && item.intent.blank? then :classification
@@ -175,32 +177,82 @@ class Zakat::AssetCollector
       [ BigDecimal(1) - claimed_by_others.fetch(account.id, 0).to_d, BigDecimal(0) ].max
     end
 
+    # For a past date the value is the account's balance on that date (its
+    # last balance row on or before it), never today's balance; a past date
+    # with no row is unknown. Signs follow the account's classification: an
+    # asset account below zero is an overdraft, which is listed as a debt
+    # (and goes through the debt_deduction rule) instead of being counted as
+    # wealth; a liability account below zero owes nothing.
     def account_items
-      accounts.map do |account|
+      accounts.flat_map do |account|
         setting = settings_by_account[account.id]
         share = share_for(account, setting)
-        native = Money.new(account.balance.to_d.abs * share, account.currency)
+        balance, balance_on, history_missing = balance_for(account)
+        liability = account.classification == "liability"
+        signed = balance.nil? ? nil : (liability ? [ balance, BigDecimal(0) ].max : balance)
+        held = signed.nil? ? nil : [ signed, BigDecimal(0) ].max
 
         item = Item.new(
           key: "account:#{account.id}",
           source: :automatic,
           name: account.name,
           category: category_for(account),
-          side: account.classification == "liability" ? :liability : :asset,
-          value: convert(native),
-          original: Money.new(account.balance.to_d.abs, account.currency),
+          side: liability ? :liability : :asset,
+          value: held.nil? ? nil : convert(Money.new(held * share, account.currency)),
+          original: held.nil? ? nil : Money.new(held, account.currency),
           share: share,
           intent: setting&.intent,
           treatment: setting&.treatment || "auto",
           account_id: account.id,
           accountable_type: account.accountable_type,
-          subtype: account.subtype
+          subtype: account.subtype,
+          balance_on: balance_on,
+          balance_history_missing: history_missing
         )
         add_due_within_year(item, account, setting, share) if account.accountable_type == "Loan"
-        add_currently_due(item, account, setting) if item.liability?
+        add_currently_due(item, account, setting, share) if item.liability?
         add_hawl_floor(item, account, share) if item.category == :cash
-        item
+
+        overdraft = !liability && signed&.negative? ? overdraft_item(account, setting, share, -signed, balance_on) : nil
+        [ item, overdraft ].compact
       end
+    end
+
+    def historical?
+      date < Date.current
+    end
+
+    # [balance, its date, unknown?] in the account's currency.
+    def balance_for(account)
+      return [ account.balance.to_d, date, false ] unless historical?
+
+      row = account.balances.where(currency: account.currency, date: ..date).order(date: :desc).limit(1).pick(:date, :end_balance)
+      row ? [ row[1].to_d, row[0], false ] : [ nil, nil, true ]
+    end
+
+    # A negative balance on an asset account: money owed to the bank. It is a
+    # debt like any other, so whether and how much of it reduces Zakatable
+    # wealth is the debt_deduction rule's decision, not the sign's.
+    def overdraft_item(account, setting, share, amount, balance_on)
+      item = Item.new(
+        key: "overdraft:#{account.id}",
+        source: :automatic,
+        name: I18n.t("zakat.assets.overdraft_name", name: account.name),
+        category: :short_term_debt,
+        side: :liability,
+        value: convert(Money.new(amount * share, account.currency)),
+        original: Money.new(amount, account.currency),
+        share: share,
+        treatment: setting&.treatment || "auto",
+        account_id: account.id,
+        accountable_type: account.accountable_type,
+        subtype: account.subtype,
+        balance_on: balance_on,
+        overdraft_of: account.id
+      )
+      item.currently_due_suggestion = Money.new(amount * share, account.currency)
+      item.currently_due_suggestion_source = :overdraft
+      item
     end
 
     def manual_items
@@ -249,31 +301,45 @@ class Zakat::AssetCollector
     # it. A suggestion is shown beside the field but never used on its own:
     # a loan's current instalment, or a card's balance at its last statement
     # (its current balance when no statement day or balance row exists).
-    def add_currently_due(item, account, setting)
+    # The figure is entered for the whole account, like its balance, so the
+    # member's part is the same share as the balance (their part of a joint
+    # debt). The suggestion is scaled the same way.
+    def add_currently_due(item, account, setting, share)
       if setting&.currently_due_amount.present?
-        item.currently_due = convert(Money.new(setting.currently_due_amount, account.currency))
+        item.currently_due = convert(Money.new(setting.currently_due_amount * share, account.currency))
       end
 
       suggestion, source = self.class.currently_due_suggestion(account, date: date)
       return if suggestion.nil?
 
-      item.currently_due_suggestion = Money.new(suggestion, account.currency)
+      item.currently_due_suggestion = Money.new(suggestion * share, account.currency)
       item.currently_due_suggestion_source = source
     end
 
-    # The lowest balance a cash account held since the Hawl began, scaled by
-    # share: an approximation of the money that was held for the whole Hawl,
-    # used when money acquired during the Hawl starts its own Hawl.
+    # Bounds on the money a cash account held for the whole Hawl, scaled by
+    # share, from its daily balances (hawl_start..date):
+    # - hawl_floor, the lowest balance: what is old if withdrawals spent the
+    #   newest money first (LIFO). It is the upper bound, not a lower one.
+    # - hawl_floor_lower: the opening balance minus every fall in the balance:
+    #   what is old if withdrawals spent the oldest money first (FIFO), at the
+    #   resolution of daily balances.
+    # Which money was spent is not recorded, so the two bound the answer.
     def add_hawl_floor(item, account, share)
       return if hawl_start.nil? || hawl_start > date
 
       rows = account.balances.where(currency: account.currency)
       opening = rows.where(date: ..hawl_start).order(date: :desc).limit(1).pick(:end_balance)
-      lowest_in_window = rows.where(date: hawl_start..date).minimum(:end_balance)
-      candidates = [ opening, lowest_in_window, account.balance ].compact.map(&:to_d)
-      return if opening.nil? && lowest_in_window.nil?
+      window = rows.where(date: hawl_start..date).order(:date).pluck(:end_balance).map(&:to_d)
+      return if opening.nil? && window.empty?
 
-      item.hawl_floor = convert(Money.new([ candidates.min, BigDecimal(0) ].max * share, account.currency))
+      closing = historical? ? (window.last || opening.to_d) : account.balance.to_d
+      path = [ opening&.to_d, *window, closing ].compact
+      lowest = path.min
+      falls = path.each_cons(2).sum(BigDecimal(0)) { |before, after| after < before ? before - after : 0 }
+      lower = opening.nil? ? BigDecimal(0) : [ opening.to_d - falls, BigDecimal(0) ].max
+
+      item.hawl_floor = convert(Money.new([ lowest, BigDecimal(0) ].max * share, account.currency))
+      item.hawl_floor_lower = convert(Money.new([ [ lower, lowest ].min, BigDecimal(0) ].max * share, account.currency))
       item.hawl_floor_source = :balances
     end
 

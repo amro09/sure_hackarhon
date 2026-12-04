@@ -1,9 +1,10 @@
 # Saves the final calculation for a member's completed Hawl as a frozen
 # Zakat::Calculation, once nothing blocks it: the Hawl has ended, both metal
 # prices are known (the record keeps both) and no blocking information is
-# missing. Saving starts the next Hawl on the day this one ended.
+# missing, and the assessment is definitive (due or below Nisab, not an
+# estimate or a range). Saving starts the next Hawl on the day this one ended.
 class Zakat::YearlyRecord
-  BLOCKERS = %i[hawl_not_started hawl_not_complete prices_missing missing_information].freeze
+  BLOCKERS = %i[hawl_not_started hawl_not_complete prices_missing missing_information result_not_definitive].freeze
 
   attr_reader :profile, :today
 
@@ -24,7 +25,10 @@ class Zakat::YearlyRecord
     found << :hawl_not_started unless hawl.started?
     found << :hawl_not_complete if hawl.started? && hawl.status != :due
     found << :prices_missing if result.prices.missing_metals.any?
-    found << :missing_information if result.blocking_missing? || result.zakat_due.nil?
+    found << :missing_information if result.blocking_missing?
+    # Hawl over, prices and answers present, but the history cannot settle
+    # the amount (insufficient_history or requires_review): never saved as final.
+    found << :result_not_definitive if found.empty? && (result.zakat_due.nil? || !result.definitive?)
     found
   end
 

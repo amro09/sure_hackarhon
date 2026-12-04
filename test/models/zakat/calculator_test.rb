@@ -129,12 +129,27 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal :acquired_separate_hawl, line(result, "Bonus").reason
     assert_equal :market_value, line(result, "Index fund").reason
     assert_equal BigDecimal(8_000), result.net_wealth
-    assert_not result.above_nisab, "8,000 is below the gold Nisab of 8,500"
-    assert_equal 0, result.zakat_due
+    # F-APP-08: money acquired during the Hawl has its own Hawl for the amount
+    # but still counts toward Nisab. Owned today: 10,000 checking + 4,000 bonus
+    # + 3,000 fund - 2,000 loan = 15,000 >= 8,500, so the matured 8,000 is due
+    # (the old expectation, "8,000 is below Nisab", left the young money out).
+    assert result.above_nisab, "15,000 owned today is above the gold Nisab of 8,500"
+    # @date (2026-12-04) is before the anniversary (2027-02-08): nothing is due
+    # yet (F-APP-01); 8,000 x 2.5% = 200 is the projection.
+    assert_equal :hawl_not_completed, result.status
+    assert_nil result.zakat_due
+    assert_equal BigDecimal(200), result.projected_zakat_due
 
     silver = calculate(profile, hawl_start: start, nisab_basis: "silver")
     assert_equal BigDecimal(595), silver.nisab
-    assert_equal BigDecimal(200), silver.zakat_due
+    assert_nil silver.zakat_due
+    assert_equal BigDecimal(200), silver.projected_zakat_due
+
+    @date = Date.new(2027, 2, 8)
+    stub_prices(gold: 100, silver: 1)
+    on_anniversary = Zakat::Calculator.new(profile, date: @date, hawl_start: start, overrides: { continuity: nil }).result
+    assert_equal :due, on_anniversary.status
+    assert_equal BigDecimal(200), on_anniversary.zakat_due
   end
 
   test "separate Hawl: the part above the lowest balance is labelled per school" do

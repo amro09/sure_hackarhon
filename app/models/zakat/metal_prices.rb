@@ -1,19 +1,36 @@
-# Gold and silver prices per gram in a currency, with where they came from.
+# Gold and silver prices per gram in a currency for one date, with where they
+# came from and the date of the observation used.
 #
-# Live prices come from the existing exchange-rate lookup for XAU and XAG,
-# which quotes one troy ounce. When a metal has no live rate, the user's own
-# price per gram (with its date) is used. A metal with neither is missing:
-# it is never treated as a 1:1 rate, and a final calculation cannot be saved.
-# A simulation can override either price; nothing here writes data except the
-# rate cache the lookup itself keeps.
+# Order: a simulation override; the exchange-rate lookup for XAU/XAG (which
+# quotes one troy ounce) when it returns an observation on or before the date
+# and within the staleness limit; the stored rates read through
+# Zakat::RateHistory (direct, inverse, or through USD); the member's own price
+# per gram, only for dates on or after the day it was entered and within
+# MANUAL_MAX_AGE_DAYS of it. Otherwise the metal is missing: never 1:1, never
+# a price from a later date, never a value rounded before it is used. A stale
+# observation is reported as :stale (missing), not used.
 class Zakat::MetalPrices
   METALS = { gold: "XAU", silver: "XAG" }.freeze
+  DEFAULT_MANUAL_MAX_AGE_DAYS = 31
 
-  Price = Data.define(:metal, :per_gram, :source, :pair, :provider, :date) do
+  # +date+: the observation date the price rests on; +requested_on+: the date asked for.
+  Price = Data.define(:metal, :per_gram, :source, :pair, :provider, :date, :requested_on) do
+    def initialize(metal:, per_gram:, source:, pair:, provider:, date:, requested_on: nil)
+      super
+    end
+
     def missing? = per_gram.nil?
     def live? = source == :live
+    def stored? = source == :stored
     def manual? = source == :manual
     def simulated? = source == :simulation
+    def stale? = source == :stale
+    def age_days = date && requested_on && (requested_on - date).to_i
+  end
+
+  def self.manual_max_age_days
+    value = ENV["ZAKAT_MANUAL_PRICE_MAX_AGE_DAYS"].to_s
+    value.match?(/\A\d+\z/) ? value.to_i : DEFAULT_MANUAL_MAX_AGE_DAYS
   end
 
   attr_reader :currency, :date
@@ -63,36 +80,59 @@ class Zakat::MetalPrices
 
     def price_for(metal)
       pair = "#{METALS.fetch(metal)}/#{currency}"
+      build = ->(per_gram, source, provider, observed_on) {
+        Price.new(metal: metal, per_gram: per_gram, source: source, pair: pair, provider: provider, date: observed_on, requested_on: date)
+      }
 
       if (override = positive(overrides[metal]))
-        return Price.new(metal: metal, per_gram: override, source: :simulation, pair: pair, provider: nil, date: date)
+        return build.call(override, :simulation, nil, date)
       end
 
+      stale_on = nil
       if (live = live_rate(metal))
-        return Price.new(
-          metal: metal,
-          per_gram: (BigDecimal(live.rate.to_s) / Zakat::TROY_OUNCE_GRAMS).round(4),
-          source: :live,
-          pair: pair,
-          provider: ExchangeRate.provider_name,
-          date: live.date
-        )
+        return build.call(BigDecimal(live.rate.to_s) / Zakat::TROY_OUNCE_GRAMS, :live, ExchangeRate.provider_name, live.date) if usable_date?(live.date)
+
+        stale_on = live.date if live.date <= date
       end
 
-      if (manual_price = positive(manual[metal]))
-        return Price.new(metal: metal, per_gram: manual_price, source: :manual, pair: pair, provider: nil, date: manual_on)
+      if @lookup && (stored = stored_rate(metal))
+        return build.call(stored.rate / Zakat::TROY_OUNCE_GRAMS, :stored, stored.via.to_s, stored.observed_on)
       end
 
-      Price.new(metal: metal, per_gram: nil, source: :missing, pair: pair, provider: nil, date: nil)
+      if (manual_price = positive(manual[metal])) && manual_applies?
+        return build.call(manual_price, :manual, nil, manual_on)
+      end
+
+      return build.call(nil, :stale, ExchangeRate.provider_name, stale_on) if stale_on
+
+      build.call(nil, :missing, nil, nil)
+    end
+
+    # On or before the requested date (never a later observation) and within the limit.
+    def usable_date?(observed_on)
+      observed_on.present? && observed_on <= date && (date - observed_on).to_i <= Zakat::RateHistory.max_age_days
+    end
+
+    # A manual price holds from the day it was entered, for a limited time; it
+    # is never applied to dates before it was entered.
+    def manual_applies?
+      manual_on.present? && manual_on <= date && (date - manual_on).to_i <= self.class.manual_max_age_days
     end
 
     def live_rate(metal)
       return nil unless @lookup
 
       rate = ExchangeRate.find_or_fetch_rate(from: METALS.fetch(metal), to: currency, date: date)
-      rate if rate && ExchangeRate.valid_rate?(rate.rate)
+      rate if rate && ExchangeRate.valid_rate?(rate.rate) && rate.respond_to?(:date) && rate.date
     rescue StandardError => e
       Rails.logger.warn("Zakat metal price lookup failed for #{metal}/#{currency}: #{e.class}")
+      nil
+    end
+
+    def stored_rate(metal)
+      Zakat::RateHistory.new(from: METALS.fetch(metal), to: currency, through: date).on(date)
+    rescue StandardError => e
+      Rails.logger.warn("Zakat stored metal price lookup failed for #{metal}/#{currency}: #{e.class}")
       nil
     end
 

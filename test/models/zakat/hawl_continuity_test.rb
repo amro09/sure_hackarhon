@@ -14,6 +14,8 @@ class Zakat::HawlContinuityTest < ActiveSupport::TestCase
     ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
     ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: "XAU", to: "USD")).returns(OpenStruct.new(rate: 100 * OUNCE, date: @end))
     ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: "XAG", to: "USD")).returns(OpenStruct.new(rate: 1 * OUNCE, date: @end))
+    # Dated daily observations: the scan reads each day's Nisab from them.
+    store_synthetic_metal_prices(start_on: @start - 30, end_on: @end)
   end
 
   def profile_for(methodology)
@@ -49,7 +51,7 @@ class Zakat::HawlContinuityTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 6, 1), continuity.broken_on
     assert_equal Date.new(2026, 6, 11), continuity.effective_start_on
     assert continuity.completes_on > @end
-    assert continuity.approximation, "no stored XAU rate: today's price stands in for the daily Nisab"
+    assert_not continuity.approximation, "every day has a dated observation"
     assert_not continuity.estimated
   end
 
@@ -59,7 +61,10 @@ class Zakat::HawlContinuityTest < ActiveSupport::TestCase
 
     assert_equal "start_and_end", continuity.rule
     assert_not continuity.broken?
-    assert_equal @start, continuity.effective_start_on
+    # F-APP-10: the scan continues past the anniversary, so the Hawl that ran
+    # from @start completed on @end (verified) and the next one starts there.
+    assert_equal [ @start, @end, false ], continuity.completed.last
+    assert_equal @end, continuity.effective_start_on
   end
 
   test "start and end (Hanafi): a total of zero ends the Hawl" do
@@ -83,17 +88,45 @@ class Zakat::HawlContinuityTest < ActiveSupport::TestCase
     assert continuity.estimated
   end
 
-  test "the daily Nisab follows stored metal rates, carried forward" do
+  test "the daily Nisab follows stored metal rates, each day its own observation" do
     account = cash_account(10_000)
     balance(account, @start - 1, 10_000)
-    ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: @start - 10, rate: 100 * OUNCE)
-    ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: Date.new(2026, 9, 1), rate: 130 * OUNCE)
+    store_daily_rates(from: "XAU", start_on: Date.new(2026, 9, 1), end_on: @end, per_gram: 130)
 
     # From 1 September the Nisab is 85 x 130 = 11,050, above the 10,000 held.
     continuity = Zakat::HawlTracker.new(profile_for("hanbali"), today: @end).continuity
     assert_equal Date.new(2026, 9, 1), continuity.broken_on
     assert_nil continuity.effective_start_on
     assert_not continuity.approximation
+  end
+
+  test "H-02: an observation older than the staleness limit is not carried forward" do
+    account = cash_account(10_000)
+    balance(account, @start - 1, 10_000)
+    ExchangeRate.where(from_currency: "XAU").where(date: Date.new(2026, 6, 1)..Date.new(2026, 6, 30)).delete_all
+
+    continuity = Zakat::HawlTracker.new(profile_for("hanbali"), today: @end).continuity
+    gap = (Date.new(2026, 6, 1)..Date.new(2026, 6, 30)).count - Zakat::RateHistory.max_age_days
+    assert_equal gap, continuity.unknown_days, "days past the limit have no Nisab"
+    assert continuity.approximation
+    assert_not continuity.broken?, "unknown days neither break nor confirm the Hawl"
+  end
+
+  test "H-03: with no dated observation at all, no past day is priced at today's rate" do
+    ExchangeRate.where(from_currency: %w[XAU XAG]).delete_all
+    account = cash_account(10_000)
+    balance(account, @start - 1, 10_000)
+    profile = profile_for("palestine")
+
+    continuity = Zakat::HawlTracker.new(profile, today: @end).continuity
+    assert_equal 1, continuity.known_days, "only the assessment day itself has a price"
+    assert continuity.approximation
+
+    result = calculate(profile)
+    assert_equal :insufficient_history, result.status, "the anniversary cannot be verified without daily prices"
+    assert_nil result.zakat_due
+    assert_equal BigDecimal(250), result.estimated_zakat_due
+    assert_includes result.blockers, :price_or_rate_gaps
   end
 
   test "addendum: cash dipping to 8,000 for ten days; only the Hanafi Hawl completes" do
@@ -108,7 +141,7 @@ class Zakat::HawlContinuityTest < ActiveSupport::TestCase
       result = calculate(profile_for(school))
 
       assert_equal :hawl_not_completed, result.status, school
-      assert_equal 0, result.zakat_due, school
+      assert_nil result.zakat_due, "#{school}: no amount is owed while the Hawl is not complete (F-APP-11)"
       assert_equal BigDecimal(250), result.projected_zakat_due, "#{school}: the amount is kept as a projection"
     end
   end

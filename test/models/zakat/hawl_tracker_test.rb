@@ -11,6 +11,8 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
     ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: "XAU")).returns(OpenStruct.new(rate: 100 * Zakat::TROY_OUNCE_GRAMS, date: Date.current))
     ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: "XAG")).returns(OpenStruct.new(rate: Zakat::TROY_OUNCE_GRAMS, date: Date.current))
     Balance.where(account_id: @profile.family.accounts.select(:id)).delete_all
+    # Dated daily observations for every day the tests look at.
+    store_synthetic_metal_prices(start_on: Date.new(2026, 1, 1), end_on: Date.new(2027, 3, 31))
   end
 
   def tracker(today)
@@ -67,7 +69,7 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
     assert_equal Zakat::HijriDate.from_date(Date.new(2027, 2, 8)).next_year.to_date, hawl.end_on
   end
 
-  test "the series samples balances weekly against today's Nisab" do
+  test "the series samples balances weekly against each week's own Nisab" do
     @profile.update!(hawl_start_on: Date.new(2026, 11, 1))
     create_balance(account: @account, date: Date.new(2026, 10, 25), balance: 9000)
     create_balance(account: @account, date: Date.new(2026, 11, 10), balance: 7000)
@@ -114,7 +116,17 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
 
     create_balance(account: @account, date: Date.new(2026, 8, 1), balance: 10_000)
     ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
+    ExchangeRate.where(from_currency: %w[XAU XAG]).delete_all
     assert_nil tracker(Date.new(2026, 12, 4)).suggested_start_on
+  end
+
+  test "H-04: the suggested start compares each past day with that day's Nisab, not today's" do
+    store_daily_rates(from: "XAU", start_on: Date.new(2026, 10, 1), end_on: Date.new(2027, 3, 31), per_gram: 90)
+    create_balance(account: @account, date: Date.new(2026, 6, 1), balance: 8000)
+
+    # Today's Nisab is 85 x 90 = 7,650, which 8,000 meets; before 1 October it
+    # was 8,500, which 8,000 did not. The Hawl can only have started on 1 October.
+    assert_equal Date.new(2026, 10, 1), tracker(Date.new(2026, 12, 4)).suggested_start_on
   end
 
   test "the chart payload uses the profile currency and both series" do

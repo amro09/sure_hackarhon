@@ -6,6 +6,9 @@ class Zakat::YearlyRecordTest < ActiveSupport::TestCase
     @profile = Zakat::Profile.create!(user: @user, family: @user.family, currency: "USD", methodology: "hanafi", nisab_basis: "gold", hawl_start_on: Date.new(2026, 2, 18))
     @profile.manual_assets.create!(name: "Savings", kind: "cash", amount: 20_000, currency: "USD")
     @due = Date.new(2027, 2, 8)
+    # The Hawl scan reads each day's Nisab from stored prices (H-02/H-03:
+    # never today's price for a past day), so the year has a price history.
+    store_synthetic_metal_prices(start_on: Date.new(2026, 2, 1), end_on: @due + 30)
     stub_prices(gold: 100, silver: 1)
   end
 
@@ -28,11 +31,24 @@ class Zakat::YearlyRecordTest < ActiveSupport::TestCase
 
     @profile.update!(hawl_start_on: Date.new(2026, 2, 18))
     stub_prices(gold: 100, silver: nil)
-    assert_equal [ :prices_missing ], Zakat::YearlyRecord.new(@profile, today: @due).blockers
+    silver_rows = ExchangeRate.where(from_currency: "XAG").delete_all
+    assert_operator silver_rows, :>, 0
+    assert_includes Zakat::YearlyRecord.new(@profile, today: @due).blockers, :prices_missing
 
+    store_synthetic_metal_prices(start_on: Date.new(2026, 2, 1), end_on: @due + 30)
     stub_prices(gold: 100, silver: 1)
     @profile.manual_assets.create!(name: "Loan to a friend", kind: "receivable", amount: 500, currency: "USD")
     assert_equal [ :missing_information ], Zakat::YearlyRecord.new(@profile, today: @due).blockers
+  end
+
+  test "an estimated Hawl (no price history) cannot be saved as a final record" do
+    ExchangeRate.where(from_currency: %w[XAU XAG]).delete_all
+    record = Zakat::YearlyRecord.new(@profile, today: @due)
+
+    assert_equal :insufficient_history, record.dashboard.result.status
+    assert_nil record.dashboard.result.zakat_due
+    assert_equal [ :result_not_definitive ], record.blockers
+    assert_raises(ArgumentError) { record.save! }
   end
 
   test "saves a frozen record of the Hawl and starts the next one" do

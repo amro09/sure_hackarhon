@@ -17,8 +17,14 @@ class Assistant::Function::GetZakatSummary < Assistant::Function
         choice, a choice on a question the rulebook does not cover, or an app default that is not
         a ruling. When missing_information has blocking entries, the estimate is incomplete: ask
         the user for those items. zakat_due is null when it cannot be computed (for example a
-        missing metal price); never fill it in yourself. Use get_zakat_rulings for the rulebook
-        text and references behind a rule.
+        missing metal price); never fill it in yourself. status is one of due, below_nisab,
+        hawl_not_completed, insufficient_history, requires_review, missing_information; only due
+        and below_nisab are final (definitive: true). For insufficient_history,
+        estimated_zakat_due is an estimate; for requires_review, lower_bound and upper_bound give
+        the range the history allows. Say so plainly and never present either as the amount due.
+        blockers lists every reason the result is not final. assessed_on is the Hawl anniversary
+        the amount was assessed on when the requested date is after it. Use get_zakat_rulings for
+        the rulebook text and references behind a rule.
 
         #{Assistant::Function::ZakatSupport::GROUND_RULES}
       INSTRUCTIONS
@@ -71,6 +77,13 @@ class Assistant::Function::GetZakatSummary < Assistant::Function
       rate: result.rate.to_f,
       zakat_due: zakat_amount(result.zakat_due),
       status: result.status,
+      definitive: result.definitive?,
+      requested_on: (result.requested_on || result.date)&.iso8601,
+      assessed_on: (result.assessed_on || result.date)&.iso8601,
+      blockers: Array(result.blockers).map(&:to_s),
+      estimated_zakat_due: zakat_amount(result.estimated_zakat_due),
+      lower_bound: zakat_amount(result.lower_bound),
+      upper_bound: zakat_amount(result.upper_bound),
       projected_zakat_due_if_hawl_completes: zakat_amount(result.projected_zakat_due),
       hawl_continuity: result.continuity&.to_h,
       complete: result.complete?,
@@ -88,7 +101,9 @@ class Assistant::Function::GetZakatSummary < Assistant::Function
 
   private
     def price_info(price)
-      return { missing: true } if price.missing?
+      if price.missing?
+        return price.stale? ? { missing: true, stale: true, stale_observed_on: price.date&.iso8601 } : { missing: true }
+      end
 
       { per_gram: price.per_gram.to_f, source: price.source.to_s, provider: price.provider, date: price.date&.iso8601 }
     end

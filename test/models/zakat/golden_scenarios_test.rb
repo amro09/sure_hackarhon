@@ -20,6 +20,7 @@ class Zakat::GoldenScenariosTest < ActiveSupport::TestCase
       ExchangeRate.stubs(:find_or_fetch_rate).with(has_entries(from: code, to: "USD"))
                   .returns(OpenStruct.new(rate: per_gram * OUNCE, date: @date))
     end
+    store_synthetic_metal_prices(start_on: @start - 30, end_on: @date)
   end
 
   # One profile per methodology; accounts belong to the family and stay,
@@ -33,8 +34,12 @@ class Zakat::GoldenScenariosTest < ActiveSupport::TestCase
     Zakat::Calculator.new(profile.reload, date: @date, hawl_start: (@start if hawl)).result
   end
 
-  def cash_account(amount, currency: "USD", name: "Checking")
-    @family.accounts.create!(name: name, balance: amount, currency: currency, owner: @user, accountable: Depository.new(subtype: "checking"))
+  # An account held from before the Hawl: its balance is recorded the day
+  # before the start, since a past date is valued from the balance history.
+  def cash_account(amount, currency: "USD", name: "Checking", history: true)
+    @family.accounts.create!(name: name, balance: amount, currency: currency, owner: @user, accountable: Depository.new(subtype: "checking")).tap do |account|
+      balance(account, @start - 1, amount) if history
+    end
   end
 
   def balance(account, date, amount)
@@ -43,7 +48,7 @@ class Zakat::GoldenScenariosTest < ActiveSupport::TestCase
 
   # Cash held from the start of the Hawl, with the given changes after it.
   def history_account(amount, changes = {})
-    cash_account(changes.values.last || amount).tap do |account|
+    cash_account(changes.values.last || amount, history: false).tap do |account|
       balance(account, @start - 1, amount)
       changes.each { |date, value| balance(account, date, value) }
     end
@@ -57,7 +62,11 @@ class Zakat::GoldenScenariosTest < ActiveSupport::TestCase
     expected.each do |school, (status, due)|
       result = calculate(school, overrides: overrides, hawl: hawl, &block)
       assert_equal status, result.status, school
-      assert_equal BigDecimal(due.to_s), result.zakat_due, school unless due.nil?
+      if result.definitive?
+        assert_equal BigDecimal(due.to_s), result.zakat_due, school unless due.nil?
+      else
+        assert_nil result.zakat_due, "#{school}: #{status} carries no amount owed"
+      end
     end
   end
 
@@ -85,13 +94,13 @@ class Zakat::GoldenScenariosTest < ActiveSupport::TestCase
   test "G05 / addendum row 1: a ten-day dip to 8,000 breaks every Hawl but the Hanafi one" do
     history_account(10_000, Date.new(2025, 6, 1) => 8_000, Date.new(2025, 6, 11) => 10_000)
 
-    assert_outcomes every_school(:hawl_not_completed, 0).merge("hanafi" => [ :due, 250 ]), hawl: true
+    assert_outcomes every_school(:hawl_not_completed, nil).merge("hanafi" => [ :due, 250 ]), hawl: true
   end
 
   test "G06: five days at zero reset the Hawl under every methodology" do
     history_account(10_000, Date.new(2025, 6, 1) => 0, Date.new(2025, 6, 6) => 10_000)
 
-    assert_outcomes every_school(:hawl_not_completed, 0), hawl: true
+    assert_outcomes every_school(:hawl_not_completed, nil), hawl: true
   end
 
   test "G10 / addendum row 4: worn jewellery, 100 g of 21K" do
@@ -127,7 +136,8 @@ class Zakat::GoldenScenariosTest < ActiveSupport::TestCase
   # the member (missing information) and gives 225 once on_receipt is chosen.
   test "G22 / addendum row 6: locked pension 50,000 and cash 9,000" do
     cash_account(9_000)
-    @family.accounts.create!(name: "Pension", balance: 50_000, currency: "USD", owner: @user, accountable: Investment.new(subtype: "401k"))
+    pension = @family.accounts.create!(name: "Pension", balance: 50_000, currency: "USD", owner: @user, accountable: Investment.new(subtype: "401k"))
+    balance(pension, @start - 1, 50_000)
 
     assert_outcomes({ "palestine" => [ :due, 225 ] })
     assert_outcomes (SCHOOLS - [ "palestine" ]).index_with { [ :missing_information, nil ] }
