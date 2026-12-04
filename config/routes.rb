@@ -510,6 +510,8 @@ Rails.application.routes.draw do
     resources :account_settings, only: %i[edit update], param: :account_id
     resources :manual_assets, only: %i[new create edit update destroy]
     resource :calculator, only: :show
+    resource :hawl, only: :show
+    resource :calendar_feed, only: %i[create destroy]
   end
 
   # Family-wide investment hub, built on the Reports section framework.
@@ -660,6 +662,7 @@ Rails.application.routes.draw do
     end
   end
   get "bills_feed/:token", to: "bills_feeds#show", as: :bills_feed, defaults: { format: :ics }
+  get "zakat_feed/:token", to: "zakat/calendar_feeds#show", as: :zakat_feed, defaults: { format: :ics }
 
   resources :recurring_occurrences, only: %i[show] do
     member do

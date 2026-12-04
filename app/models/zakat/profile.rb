@@ -53,6 +53,10 @@ class Zakat::Profile < ApplicationRecord
     Zakat::MetalPrices.for_profile(self, date: date, overrides: overrides, lookup: lookup)
   end
 
+  def hawl_tracker(today: Date.current)
+    Zakat::HawlTracker.new(self, today: today)
+  end
+
   def accessible_accounts
     family.accounts.accessible_by(user)
   end

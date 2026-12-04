@@ -5,6 +5,7 @@ module ZakatHelper
       { key: :dashboard, path: zakat_path },
       { key: :assets, path: zakat_assets_path },
       { key: :calculator, path: zakat_calculator_path },
+      { key: :hawl, path: zakat_hawl_path },
       { key: :settings, path: edit_zakat_profile_path }
     ]
   end

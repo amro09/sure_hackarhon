@@ -34,12 +34,16 @@ class Zakat::Dashboard
     Money.new(nisab_price.per_gram * nisab_grams, profile.currency)
   end
 
+  def hawl
+    @hawl ||= profile.hawl_tracker(today: date)
+  end
+
   def collector
-    @collector ||= Zakat::AssetCollector.new(profile, date: date, hawl_start: profile.hawl_start_on)
+    @collector ||= Zakat::AssetCollector.new(profile, date: date, hawl_start: hawl.start_on)
   end
 
   def result
-    @result ||= Zakat::Calculator.new(profile, date: date, hawl_start: profile.hawl_start_on, collector: collector).result
+    @result ||= Zakat::Calculator.new(profile, date: date, hawl_start: hawl.start_on, collector: collector).result
   end
 
   def missing

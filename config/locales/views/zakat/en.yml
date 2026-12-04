@@ -61,6 +61,12 @@ en:
         options:
           gold: Gold Nisab
           silver: Silver Nisab
+      nisab_during_hawl:
+        title: Must your wealth stay above Nisab for the whole Hawl?
+        help: Only used to warn you on the Hawl page when your balances dipped below Nisab during the Hawl.
+        options:
+          start_and_end: Only at its start and end
+          whole_hawl: For the whole Hawl
       receivables_doubtful:
         title: Money owed to you that may not be repaid
         help: How Zakat applies to money owed to you differs in detail between the schools.
@@ -261,6 +267,78 @@ en:
         details: Positions and references
         no_school: no school (contemporary opinion)
         constants: Fixed values
+    hawls:
+      statuses:
+        not_started: Not started
+        in_progress: In progress
+        due: Due now
+      chart:
+        wealth: Zakatable money in your accounts
+        nisab: Today's Nisab
+      show:
+        title: Hawl
+        subtitle: Your Zakat year, in the Hijri and Gregorian calendars.
+        dates: Hawl dates
+        status: Status
+        progress: "%{percent}% of the Hawl has passed"
+        days_left:
+          zero: The Hawl is complete
+          one: 1 day left
+          other: "%{count} days left"
+        started: Started
+        start_from_record: The day your last yearly record ended.
+        start_from_settings: From your settings.
+        due: Zakat falls due
+        dipped_title: Your balances fell below Nisab during this Hawl
+        dipped_body: >-
+          Your account balances were below today's Nisab on %{date} (an
+          estimate). You chose that wealth must stay above Nisab for the whole
+          Hawl; ask your scholar whether your Hawl starts again.
+        chart_title: Zakatable money over this Hawl
+        chart_no_nisab: The Nisab line is missing because today's metal price is missing.
+        chart_note: >-
+          An estimate from your account balances, week by week, at today's
+          share, exchange rates and Nisab. Wealth you added by hand has no
+          history and is not shown.
+        data_table: Show the figures
+        date: Date
+        not_started_title: Your Hawl has not started
+        not_started_body: Enter the day your wealth first reached Nisab in Settings, or use the estimate below.
+        set_start: Set the start date
+        suggestion_title: Suggested start date
+        suggestion_body: >-
+          Your account balances have stayed at or above today's Nisab since
+          %{date} (%{hijri}). This is an estimate from your balances; check it
+          before you use it.
+        use_suggestion: Use this date
+        calendar_title: Calendar feed
+        calendar_body: >-
+          Subscribe in your calendar app to see your Zakat due date. The feed
+          shows dates only, never amounts. Anyone with the link can see the
+          date, so keep it private.
+        calendar_url: Calendar feed address
+        copy: Copy the address
+        create_link: Create a calendar link
+        new_link: New link
+        new_link_confirm_title: Create a new link?
+        new_link_confirm_body: The current link stops working at once.
+        turn_off: Turn off
+        method_title: How the Hawl is worked out
+        method_end: >-
+          Your Hawl ends on the same Hijri day and month one Hijri year later.
+          When that month has only 29 days that year, the 30th becomes the 29th.
+        method_series: >-
+          A new Hawl starts when you save a yearly record: the next one begins
+          the day the last one ended.
+    calendar_feeds:
+      create:
+        created: Calendar link created. Any earlier link has stopped working.
+      destroy:
+        destroyed: Calendar link turned off.
+      feed:
+        calendar_name: Zakat
+        event: Zakat due (%{hijri})
+        description: Your Zakat year ends today. The amount is in Sure.
     manual_assets:
       new:
         title: Add to your Zakat
@@ -336,6 +414,7 @@ en:
         dashboard: Dashboard
         assets: Assets
         calculator: Calculation
+        hawl: Hawl
         settings: Settings
       price_source:
         live: "%{provider} · %{pair} · %{date}"
@@ -372,6 +451,9 @@ en:
         rulebook_version: Rulebook version %{version}
         prices: Metal prices
         set_prices: Enter your own prices
+        hawl: Hawl
+        due_on: Due %{hijri}
+        open_hawl: Hawl details
         today: Today
         missing_body: Some of your wealth cannot be counted until you answer a few questions.
         review_assets: Review your assets

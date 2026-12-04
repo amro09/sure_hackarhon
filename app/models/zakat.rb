@@ -17,6 +17,7 @@ module Zakat
     "minor_accounts" => %w[exclude include],
     "receivables_expected" => %w[include exclude],
     "receivables_doubtful" => %w[exclude include],
-    "trade_goods_valuation" => %w[gold silver]
+    "trade_goods_valuation" => %w[gold silver],
+    "nisab_during_hawl" => %w[start_and_end whole_hawl]
   }.freeze
 end

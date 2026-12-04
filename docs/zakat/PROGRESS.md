@@ -13,8 +13,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 3. Asset management | done | 01de8c1ef |
 | 4. Liabilities and debt management | done | 9a2ebf9de |
 | 5. Calculation engine + breakdown | done | 90f0197f5 |
-| 6. Live Nisab and market valuation | done | see git log |
-| 7. Hijri calendar and Hawl tracking | not started | |
+| 6. Live Nisab and market valuation | done | 44ab0371c |
+| 7. Hijri calendar and Hawl tracking | done | see git log |
 | 8. AI Zakat assistant | not started | |
 | 9. Smart notifications | not started | |
 | 10. Payments and tracking | not started | |
@@ -86,6 +86,19 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   school, valuing trade goods in gold vs silver, paying Zakat in advance) are
   not coded as rulings. Where they matter, they appear only as plain user
   choices labelled "not covered by the rulebook; decide with your scholar".
+- Hawl: the next Hawl starts on the day the last saved yearly record ended,
+  else on the member's start date in settings. It ends on the same Hijri day
+  and month one Hijri year later (the 30th becomes the 29th in a 29-day
+  month). Whether wealth must stay above Nisab for the whole Hawl is a
+  member's choice the rulebook does not cover; when they choose "whole Hawl",
+  a dip in the balance series is only an alert, never a reset applied for
+  them.
+- The Hawl chart and the suggested start date are estimates from account
+  balances only (manual entries have no history), at today's shares, rates
+  and Nisab. The suggestion is applied only when the member clicks it.
+- Calendar feed: a random per-profile token (not signed like the bills feed,
+  since it is per member and revoked by clearing the column), sessionless,
+  dates only. Route `zakat_feed/:token`.
 
 ## Feature log
 
@@ -195,6 +208,26 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   live wins over manual, manual needs a date, currency change and
   conversion), plus `metal_prices_test.rb` from feature 1. Zakat suite:
   100 runs, 0 failures.
+
+### 7. Hijri calendar and Hawl tracking
+- `Zakat::HawlTracker`: start (last record's end, else settings), end (one
+  Hijri year later), status (not started, in progress, due), days left,
+  progress, a weekly series of Zakatable money from account balances against
+  today's Nisab, a suggested start date, and the "whole Hawl" dip alert.
+- `/zakat/hawl`: status ring, start and due dates in Hijri and Gregorian, the
+  chart with an accessible data table, the suggestion (one click sets the
+  start date in settings), a calendar feed card (create, copy, new link with
+  a confirmation, turn off) and how the Hawl is worked out with the rulebook
+  references. The dashboard gains a Hawl card with the due date.
+- `zakat_feed/:token` iCal feed: one all-day event on the due date with a
+  reminder `reminder_days_before` days ahead; no amounts.
+- New question the rulebook does not cover: Nisab for the whole Hawl or only
+  at its start and end.
+- Tests: `hawl_tracker_test.rb` (dates, status, records, series, dip alert,
+  exclusion, suggestion), `hawls_controller_test.rb`,
+  `calendar_feeds_controller_test.rb` (sessionless, no amounts, rotation,
+  revocation, preview off, no start date). Zakat suite: 121 runs, 0
+  failures. Rubocop, erb_lint and the i18n test clean.
 
 ## Blocked
 
