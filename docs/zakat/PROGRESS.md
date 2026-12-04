@@ -9,8 +9,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 0. Task + rulebook committed | done | b6c37011c |
 | Baseline test run | done | (no commit) |
 | 1. Foundation | done | 07e2ce87a |
-| 2. Automatic financial data integration | done | see git log |
-| 3. Asset management | not started | |
+| 2. Automatic financial data integration | done | 7b727ab34 |
+| 3. Asset management | done | see git log |
 | 4. Liabilities and debt management | not started | |
 | 5. Calculation engine + breakdown | not started | |
 | 6. Live Nisab and market valuation | not started | |
@@ -58,6 +58,8 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   Retirement and restricted accounts (HSA, RDSP) count only once the member
   chooses Include or Exclude. Rental and investment property is not covered
   by the rulebook, so the member chooses Include or Exclude.
+- Reused `frequency_fields_controller.js` for showing fields by kind rather
+  than adding a near-identical Stimulus controller.
 - A property with no subtype is "not classified" rather than assumed to be a
   home or a business.
 - Unverified questions (minor's wealth such as UTMA/UGMA/529 accounts, Nisab
@@ -102,6 +104,22 @@ disconnects (the first ran with the default 28 workers and saturated the CPU).
   missing info, loans, Hawl floor, manual items),
   `assets_controller_test.rb` (gate, claim, 100% cap, 404 on inaccessible
   accounts). Zakat suite: 61 runs, 0 failures. Rubocop and erb_lint clean.
+
+### 3. Asset management
+- `Zakat::ManualAssetsController` (new/create/edit/update/destroy, modal
+  forms), always scoped to the member's own profile. Every kind in the task
+  list. Gold and silver can be entered by weight and purity instead of a
+  value. Fields that do not apply to a kind are hidden in the form (reusing
+  the existing `frequency-fields` Stimulus controller, which shows groups by
+  the selected value and disables hidden inputs) and cleared on save.
+- Missing information gains: whether a debt owed to you will be repaid, the
+  member's choice for money owed to them, and purity of metal given by
+  weight (not blocking: counted as pure).
+- Settings: two more questions the rulebook does not cover (money owed to you,
+  expected and doubtful).
+- Tests: `manual_assets_controller_test.rb` (every kind, by weight, clearing,
+  errors, edit/delete, another member gets 404 and never sees your entries),
+  `manual_asset_test.rb`. Zakat suite: 69 runs, 0 failures.
 
 ## Blocked
 

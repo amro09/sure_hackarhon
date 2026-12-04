@@ -7,6 +7,16 @@ class Zakat::ManualAsset < ApplicationRecord
   METAL_KINDS = %w[gold silver].freeze
   USAGES = %w[investment personal_jewelry trade trade_waiting].freeze
   COLLECTABILITIES = %w[expected doubtful].freeze
+  # The kinds each optional field applies to. The form shows a field only for
+  # these kinds, and a value left over from another kind is cleared.
+  FIELD_KINDS = {
+    weight_grams: METAL_KINDS,
+    purity: METAL_KINDS,
+    usage: METAL_KINDS + %w[business_inventory],
+    collectability: %w[receivable],
+    due_within_year_amount: %w[long_term_debt],
+    acquired_on: %w[cash gold silver stocks investment]
+  }.freeze
 
   belongs_to :profile, class_name: "Zakat::Profile"
 
@@ -25,6 +35,7 @@ class Zakat::ManualAsset < ApplicationRecord
   validate :currency_is_known
 
   normalizes :usage, :collectability, with: ->(value) { value.presence }
+  before_validation :clear_fields_for_other_kinds
   normalizes :currency, with: ->(value) { value.to_s.strip.upcase }
 
   scope :assets, -> { where(kind: ASSET_KINDS) }
@@ -43,7 +54,17 @@ class Zakat::ManualAsset < ApplicationRecord
     amount.nil? ? nil : Money.new(amount, currency)
   end
 
+  def self.field_applies?(field, kind)
+    FIELD_KINDS.fetch(field.to_sym).include?(kind.to_s)
+  end
+
   private
+    def clear_fields_for_other_kinds
+      FIELD_KINDS.each do |field, kinds|
+        self[field] = nil unless kinds.include?(kind)
+      end
+    end
+
     def metal_has_amount_or_weight
       return unless metal?
 

@@ -46,6 +46,18 @@ en:
         options:
           exclude: Leave them out
           include: Count my share
+      receivables_expected:
+        title: Money owed to you that you expect to be repaid
+        help: How Zakat applies to money owed to you differs in detail between the schools.
+        options:
+          include: Count it every year
+          exclude: Leave it out until it is repaid
+      receivables_doubtful:
+        title: Money owed to you that may not be repaid
+        help: How Zakat applies to money owed to you differs in detail between the schools.
+        options:
+          exclude: Leave it out until it is repaid
+          include: Count it every year
     categories:
       cash: Cash and bank
       restricted: Restricted account
@@ -88,6 +100,9 @@ en:
         classification: "%{name}: say what it is held for (personal use, trade, rental or investment)."
         confirm_restricted: "%{name}: a retirement or restricted account counts only once you choose Include or Exclude."
         scholar_choice: "%{name}: choose in Settings whether accounts held for a child count."
+        collectability: "%{name}: say whether you expect it to be repaid."
+        receivable_choice: "%{name}: choose in Settings how money owed to you counts."
+        purity: "%{name}: purity not given, counted as pure (24k) metal."
         inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
     assets:
       index:
@@ -103,6 +118,8 @@ en:
         shared:
           title: Shared with you
           aside: Counted at 0% until you claim your share
+        manual_assets: Wealth you added
+        add_asset: Add wealth
       columns:
         name: Name
         share: Your share
@@ -113,8 +130,10 @@ en:
       edit_named: Edit Zakat settings for %{name}
       unconvertible: No %{currency} rate yet
       by_weight: "%{grams} g, valued at today's price"
+      delete: Delete
+      delete_named: Delete %{name}
       manual:
-        title: Added by you
+        empty: Nothing added yet.
     account_settings:
       edit:
         title: Zakat settings for %{name}
@@ -132,6 +151,48 @@ en:
         save: Save
       update:
         updated: Zakat settings for %{name} saved.
+    manual_assets:
+      new:
+        title: Add to your Zakat
+      edit:
+        title: Edit %{name}
+      create:
+        created: "%{name} added."
+      update:
+        updated: "%{name} updated."
+      destroy:
+        destroyed: "%{name} deleted."
+      usages:
+        investment: Savings or investment
+        personal_jewelry: Jewellery I wear
+        trade: For sale (active trade)
+        trade_waiting: For sale, waiting for a better price
+      collectabilities:
+        expected: I expect it to be repaid
+        doubtful: It may not be repaid
+      form:
+        kind: Type
+        asset_group: Wealth
+        liability_group: Debts you owe
+        name: Name
+        amount: Value
+        amount_help: For gold and silver you can give the weight instead, and it is valued at today's price.
+        weight_grams: Weight (grams)
+        weight_help: Used when no value is given.
+        purity: Purity
+        purity_help: "24k gold = 1, 22k = 0.9167, 21k = 0.875, 18k = 0.75; sterling silver = 0.925."
+        usage: Held for
+        usage_help: How jewellery and stock are held can change whether they count.
+        not_set: Not set
+        collectability: Will it be repaid?
+        due_within_year: Due within the coming year
+        due_within_year_help: Used when your settings deduct only debts due within the year.
+        acquired_on: Acquired on
+        acquired_on_help: When this came to you. Money acquired during your Hawl may start its own Hawl under your methodology.
+        valued_on: Valued on
+        note: Note
+        cancel: Cancel
+        save: Save
     hijri:
       format: "%{day} %{month} %{year} AH"
       months:

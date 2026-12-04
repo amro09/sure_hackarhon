@@ -14,6 +14,8 @@ module Zakat
   # Questions the rulebook does not cover. They are never coded as rulings:
   # the user picks an answer, labelled as theirs to settle with a scholar.
   SCHOLAR_CHOICES = {
-    "minor_accounts" => %w[exclude include]
+    "minor_accounts" => %w[exclude include],
+    "receivables_expected" => %w[include exclude],
+    "receivables_doubtful" => %w[exclude include]
   }.freeze
 end

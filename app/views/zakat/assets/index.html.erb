@@ -10,7 +10,10 @@
     <%= render DS::Card.new do %>
       <%= render DS::EmptyState.new(icon: "wallet", title: t(".empty.title"), description: t(".empty.description")) do |empty| %>
         <% empty.with_action do %>
-          <%= render DS::Link.new(text: t(".empty.add_account"), href: new_account_path(return_to: zakat_assets_path), variant: "primary", icon: "plus") %>
+          <div class="flex flex-wrap justify-center gap-2">
+            <%= render DS::Link.new(text: t(".empty.add_account"), href: new_account_path(return_to: zakat_assets_path), variant: "secondary", icon: "plus") %>
+            <%= render DS::Link.new(text: t(".add_asset"), href: new_zakat_manual_asset_path, variant: "primary", icon: "plus", frame: :modal) %>
+          </div>
         <% end %>
       <% end %>
     <% end %>
@@ -30,7 +33,7 @@
     <% end %>
   <% end %>
 
-  <%= render "zakat/assets/manual_section", items: manual %>
+  <%= render "zakat/assets/manual_section", items: manual.select(&:asset?), title: t(".manual_assets"), add_kind: "cash", add_label: t(".add_asset") %>
 
   <%= render "zakat/shared/disclaimer" %>
 </div>

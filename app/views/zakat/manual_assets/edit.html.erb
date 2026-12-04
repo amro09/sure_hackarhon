@@ -1,0 +1,6 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title", name: @manual_asset.name)) %>
+  <% dialog.with_body do %>
+    <%= render "form", manual_asset: @manual_asset, url: zakat_manual_asset_path(@manual_asset), method: :patch %>
+  <% end %>
+<% end %>

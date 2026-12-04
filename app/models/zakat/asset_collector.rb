@@ -101,9 +101,12 @@ class Zakat::AssetCollector
     elsif item.category.in?(NEEDS_INTENT) && item.intent.blank? then :classification
     elsif item.category.in?(%i[retirement restricted]) then :confirm_restricted
     elsif item.category == :minor_account && profile.scholar_choice(:minor_accounts).nil? then :scholar_choice
+    elsif item.category == :receivable && item.collectability.nil? then :collectability
+    elsif item.category == :receivable && profile.scholar_choice(:"receivables_#{item.collectability}").nil? then :receivable_choice
+    elsif item.by_weight? && item.purity.nil? then :purity
     elsif item.intent.in?(%w[rental investment]) && item.category.in?(NEEDS_INTENT + %i[personal_property vehicle]) then :inclusion_choice
     end
-    key && MissingInfo.new(key: key, item_key: item.key, name: item.name, blocking: true)
+    key && MissingInfo.new(key: key, item_key: item.key, name: item.name, blocking: key != :purity)
   end
 
   def accounts

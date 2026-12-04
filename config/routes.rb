@@ -508,6 +508,7 @@ Rails.application.routes.draw do
     resource :profile, only: %i[new create edit update]
     resources :assets, only: :index
     resources :account_settings, only: %i[edit update], param: :account_id
+    resources :manual_assets, only: %i[new create edit update destroy]
   end
 
   # Family-wide investment hub, built on the Reports section framework.
