@@ -720,6 +720,17 @@ en:
         dhu_al_qadah: Dhu al-Qa'dah
         dhu_al_hijjah: Dhu al-Hijjah
     shared:
+      result_detail:
+        estimated: "Estimate (history incomplete, not final):"
+        range: "The history allows any amount between"
+        assessed_on: Assessed on the Hawl anniversary, %{date}, not on today's balances.
+        blockers:
+          insufficient_history: Some days of the Hawl have no balance or price, so it cannot be confirmed day by day.
+          history_before_start_unknown: Your balances before the Hawl start are not known.
+          spending_order_unknown: Which money was spent during the Hawl is not recorded, so a range is shown.
+          price_or_rate_gaps: Some days have no stored gold, silver or currency price within the allowed age.
+          hawl_start_unknown: Your Hawl start date is not set.
+          missing_information: Some information is still missing.
       disclaimer: >-
         This figure is an estimate under the settings you chose. It is not a
         fatwa and is not approved or certified by any religious authority.

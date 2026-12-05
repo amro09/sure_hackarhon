@@ -6,6 +6,9 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
   OUNCE = BigDecimal("31.1034768")
 
   setup do
+    # The scenarios are written for 2026-12-04 as "today"; freeze the clock so
+    # they do not turn into past-date (balance history) cases on later days.
+    travel_to Date.new(2026, 12, 4)
     @date = Date.new(2026, 12, 4)
     @user = users(:empty)
     @family = families(:empty)

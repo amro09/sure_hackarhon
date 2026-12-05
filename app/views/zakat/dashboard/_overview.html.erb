@@ -9,7 +9,8 @@
       <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.figures.#{key}") %></p>
       <p class="text-xl @3xl:text-2xl font-medium <%= amount.nil? ? "text-warning" : "text-primary" %> tabular-nums mt-2 privacy-sensitive"><%= zakat_money(amount, result.currency) %></p>
       <% if key == :due %>
-        <p class="text-xs text-secondary mt-1"><%= result.hawl_not_completed? ? t("zakat.statuses.hawl_not_completed") : (result.above_nisab ? t("zakat.dashboard.overview.above_nisab") : t("zakat.dashboard.overview.below_nisab")) %></p>
+        <p class="text-xs text-secondary mt-1"><%= result.definitive? ? (result.above_nisab ? t("zakat.dashboard.overview.above_nisab") : t("zakat.dashboard.overview.below_nisab")) : t("zakat.statuses.#{result.status}") %></p>
+        <%= render "zakat/shared/result_detail", result: result %>
       <% end %>
     <% end %>
   <% end %>

@@ -15,6 +15,7 @@
       <p class="text-xs text-warning mt-1"><%= t("zakat.calculators.steps.incomplete") %></p>
     <% end %>
     <p class="text-xs text-secondary mt-1"><%= t("zakat.statuses.#{result.status}") %></p>
+    <%= render "zakat/shared/result_detail", result: result %>
   </div>
 
   <%= render "zakat/shared/continuity", continuity: result.continuity, projected: result.projected_zakat_due, currency: currency %>

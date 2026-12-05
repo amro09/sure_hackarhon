@@ -137,3 +137,10 @@ send_zakat_reminders:
   active_job: true
   queue: "scheduled"
   description: "Emails Zakat reminders (due date, Hawl complete, Nisab, missing information, unpaid) once each, per member preferences"
+
+zakat_rates:
+  cron: "30 23 * * *" # daily, after the market close
+  class: "ZakatRatesJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Stores the gold, silver and currency rates the Zakat Hawl scan reads, day by day"

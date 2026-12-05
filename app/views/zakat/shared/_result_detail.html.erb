@@ -1,0 +1,20 @@
+<%# locals: (result:) %>
+<%# The non-definitive figures, each labelled for what it is (never as the amount due). %>
+<% currency = result.currency %>
+<% if result.status == :insufficient_history && result.estimated_zakat_due %>
+  <p class="text-xs text-secondary mt-1"><%= t("zakat.shared.result_detail.estimated") %> <span class="privacy-sensitive tabular-nums"><%= zakat_money(result.estimated_zakat_due, currency) %></span></p>
+<% end %>
+<% if result.status == :requires_review && result.lower_bound %>
+  <p class="text-xs text-secondary mt-1"><%= t("zakat.shared.result_detail.range") %> <span class="privacy-sensitive tabular-nums"><%= zakat_money(result.lower_bound, currency) %> – <%= zakat_money(result.upper_bound, currency) %></span></p>
+<% end %>
+<% if result.assessed_on && result.requested_on && result.assessed_on != result.requested_on %>
+  <p class="text-xs text-secondary mt-1"><%= t("zakat.shared.result_detail.assessed_on", date: format_date(result.assessed_on, :long)) %></p>
+<% end %>
+<% blockers = Array(result.blockers) - %i[hawl_not_completed] %>
+<% if blockers.any? %>
+  <ul class="text-xs text-warning mt-1 list-disc ps-4">
+    <% blockers.each do |blocker| %>
+      <li><%= t("zakat.shared.result_detail.blockers.#{blocker}") %></li>
+    <% end %>
+  </ul>
+<% end %>

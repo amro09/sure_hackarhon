@@ -2,6 +2,9 @@ require "test_helper"
 
 class Zakat::AssetCollectorTest < ActiveSupport::TestCase
   setup do
+    # The scenarios are written for 2026-12-04 as "today"; freeze the clock so
+    # they do not turn into past-date (balance history) cases on later days.
+    travel_to Date.new(2026, 12, 4)
     @family = families(:dylan_family)
     @admin_profile = zakat_profiles(:admin)
     @member_profile = Zakat::Profile.create!(user: users(:family_member), family: @family, currency: "USD", methodology: "hanbali", nisab_basis: "silver")
