@@ -103,12 +103,19 @@ Rulebook and domain (`app/models/zakat/`, POROs unless noted):
 - `hijri_date.rb` — tabular (arithmetic) Islamic calendar, civil epoch
   (JDN 1948440). Can differ by a day or two from moon sighting or Umm
   al-Qura; the UI says so.
-- `metal_prices.rb` — XAU/XAG per troy ounce via
-  `ExchangeRate.find_or_fetch_rate`, converted per gram; manual fallback;
-  simulation overrides.
-- `asset_collector.rb` — accessible accounts scaled by the member's share,
-  converted with `Money#exchange_to` (a missing rate is missing information),
-  plus manual entries; maps account types and subtypes to categories.
+- `rate_fallback.rb` — every Zakat rate lookup: the configured provider
+  through `ExchangeRate.find_or_fetch_rate`, then, when the newest rate is
+  `FALLBACK_AFTER` (2 days) old, a keyless fallback with a short timeout
+  (Frankfurter, currency pairs only; never the configured provider itself).
+  A fallback rate is stored like `find_or_fetch_rate` stores one. No provider
+  quotes XAU/XAG, so metals have no fallback. The rest of Sure is untouched.
+- `metal_prices.rb` — XAU/XAG per troy ounce via `Zakat::RateFallback`,
+  converted per gram and labelled with the provider that gave it; manual
+  fallback; simulation overrides.
+- `asset_collector.rb` — accessible accounts scaled by the member's share
+  (a negative balance counts as zero), converted with `Zakat::RateFallback`
+  (a missing rate is missing information), plus manual entries; maps account
+  types and subtypes to categories.
 - `calculator.rb` — applies the rules line by line; returns `Result`.
 - `debt_deduction.rb`, `breakdown_line.rb` — debt rule and line value object.
 - `hawl_tracker.rb` — Hawl start/end, status, days left and elapsed, balance
@@ -233,9 +240,10 @@ Schemas `Zakat*` in `spec/swagger_helper.rb`; docs in `docs/api/openapi.yaml`.
 - Inside `Api::V1::Zakat::*` the constant `Zakat` is the API namespace; the
   controllers use compact class definitions so `Zakat::Profile` still
   resolves to the model. Keep that style there.
-- `Money#exchange_to` raises `Money::ConversionError` without a rate; the
-  collector catches it and reports missing information. Do not rescue it into
-  a 1:1 conversion.
+- `Zakat::RateFallback#find` returns nil without a rate; the collector and
+  the Hawl tracker report missing information. Never turn it into a 1:1
+  conversion. In tests the configured provider is usually Frankfurter, so no
+  fallback runs unless `ExchangeRate.provider_name` is stubbed.
 - The schema dump from newer Postgres versions reorders one `entries` index
   and rewrites one `push_deliveries` check; do not commit those unrelated
   lines with a Zakat change.

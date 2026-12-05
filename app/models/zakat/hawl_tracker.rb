@@ -315,9 +315,7 @@ class Zakat::HawlTracker
     # Today's rate from a currency into the profile's; nil when there is
     # none (the account is then left out, never converted 1:1).
     def rate_to_profile(iso_code)
-      Money.new(1, iso_code).exchange_to(profile.currency, date: today).amount.to_d
-    rescue Money::ConversionError
-      nil
+      collector.rates.find(from: iso_code, to: profile.currency, date: today)&.rate
     end
 
     def earliest_balance_date

@@ -1,7 +1,8 @@
 # Gold and silver prices per gram in a currency, with where they came from.
 #
-# Live prices come from the existing exchange-rate lookup for XAU and XAG,
-# which quotes one troy ounce. When a metal has no live rate, the user's own
+# Live prices come from the exchange-rate lookup for XAU and XAG, which
+# quotes one troy ounce, through Zakat::RateFallback (the configured provider,
+# within the five-day window; no fallback provider quotes metals). When a metal has no live rate, the user's own
 # price per gram (with its date) is used. A metal with neither is missing:
 # it is never treated as a 1:1 rate, and a final calculation cannot be saved.
 # A simulation can override either price; nothing here writes data except the
@@ -71,10 +72,10 @@ class Zakat::MetalPrices
       if (live = live_rate(metal))
         return Price.new(
           metal: metal,
-          per_gram: (BigDecimal(live.rate.to_s) / Zakat::TROY_OUNCE_GRAMS).round(4),
+          per_gram: (live.rate / Zakat::TROY_OUNCE_GRAMS).round(4),
           source: :live,
           pair: pair,
-          provider: ExchangeRate.provider_name,
+          provider: live.provider,
           date: live.date
         )
       end
@@ -89,11 +90,14 @@ class Zakat::MetalPrices
     def live_rate(metal)
       return nil unless @lookup
 
-      rate = ExchangeRate.find_or_fetch_rate(from: METALS.fetch(metal), to: currency, date: date)
-      rate if rate && ExchangeRate.valid_rate?(rate.rate)
+      rates.find(from: METALS.fetch(metal), to: currency, date: date)
     rescue StandardError => e
       Rails.logger.warn("Zakat metal price lookup failed for #{metal}/#{currency}: #{e.class}")
       nil
+    end
+
+    def rates
+      @rates ||= Zakat::RateFallback.new
     end
 
     def positive(value)

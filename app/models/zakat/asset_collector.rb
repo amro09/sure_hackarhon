@@ -4,7 +4,8 @@
 # It describes each item (what kind of wealth it is, its value, what the user
 # said about it); it never decides whether an item is Zakatable. That is
 # Zakat::Calculator's job, under the resolved rules. A value that cannot be
-# converted is left unknown (nil) and listed as missing, never counted at 1:1.
+# converted (Zakat::RateFallback finds no rate) is left unknown (nil) and
+# listed as missing, never counted at 1:1.
 class Zakat::AssetCollector
   GOLD_INVESTMENT_SUBTYPES = %w[gold gold_etf gold_mf sgb].freeze
   RETIREMENT_SUBTYPES = %w[
@@ -155,6 +156,12 @@ class Zakat::AssetCollector
     @accounts ||= profile.accessible_accounts.visible.includes(:accountable).alphabetically.to_a
   end
 
+  # The rates this collector converts with, shared so other conversions in
+  # the same request agree with it.
+  def rates
+    @rates ||= Zakat::RateFallback.new
+  end
+
   # Account items split into the member's own accounts and those shared with them.
   def owned_and_shared_items
     owned_ids = accounts.select { |account| account.owned_by?(profile.user) }.map(&:id).to_set
@@ -289,11 +296,11 @@ class Zakat::AssetCollector
       item.hawl_floor_source = :balances
     end
 
+    # nil when there is no rate (see Zakat::RateFallback), never 1:1.
     def convert(money)
       return nil if money.nil?
 
-      money.exchange_to(currency, date: date).amount.to_d
-    rescue Money::ConversionError
-      nil
+      rate = rates.find(from: money.currency.iso_code, to: currency, date: date)
+      rate && money.amount.to_d * rate.rate
     end
 end
