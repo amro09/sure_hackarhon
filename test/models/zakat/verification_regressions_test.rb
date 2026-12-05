@@ -218,8 +218,10 @@ class Zakat::VerificationRegressionsTest < ActiveSupport::TestCase
     account(flat(10_000))
     profile = profile_for("hanafi")
     provider = ->(from:, to:, date:, **) { from == "XAU" ? OpenStruct.new(rate: 100 * Zakat::TROY_OUNCE_GRAMS, date: date) : nil }
+    ExchangeRate.unstub(:find_or_fetch_rate) # the setup stub would shadow this one
 
     ExchangeRate.stub(:find_or_fetch_rate, provider) do
+      assert_equal BigDecimal(100), profile.metal_prices(date: Date.new(2025, 2, 1)).gold.per_gram, "the provider answers for past days"
       result = assess(profile)
       # Jan-May has no stored gold price: the Hawl is an estimate, not due.
       assert_equal :insufficient_history, result.status
