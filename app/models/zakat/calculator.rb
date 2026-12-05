@@ -13,8 +13,14 @@ class Zakat::Calculator
   Result = Data.define(
     :currency, :date, :hawl_start, :methodology, :rules, :rulebook_version, :nisab_basis, :prices,
     :lines, :pools, :steps, :missing, :total_assets, :total_deductions, :net_wealth, :nisab, :rate,
-    :zakat_due, :above_nisab, :status, :projected_zakat_due, :continuity
+    :zakat_due, :above_nisab, :status, :projected_zakat_due, :continuity,
+    :known_subtotal, :conditional_estimate, :crypto_mode
   ) do
+    # +known_subtotal+ / +conditional_estimate+: set only when a crypto
+    # holding is unresolved (NEEDS_DATA or REQUIRES_REVIEW). zakat_due is then
+    # nil, never zero: the net wealth of what is known, and the Zakat on it
+    # when that alone reaches Nisab. +crypto_mode+: :production or :demo.
+    def crypto_lines = lines.select(&:crypto)
     def hawl_not_completed? = status == :hawl_not_completed
     def asset_lines = lines.select(&:asset?)
     def liability_lines = lines.select(&:liability?)
@@ -100,6 +106,7 @@ class Zakat::Calculator
       status = status_for(missing, due, above, continuity)
       projected = status == :hawl_not_completed ? projection_from(continuity.effective_start_on) : nil
       due = BigDecimal(0) if status == :hawl_not_completed
+      status, due, known_subtotal, conditional = crypto_outcome(asset_lines, status, due, net)
 
       Result.new(
         currency: currency, date: date, hawl_start: hawl_start,
@@ -110,8 +117,61 @@ class Zakat::Calculator
         missing: missing,
         total_assets: total_assets, total_deductions: total_deductions, net_wealth: net,
         nisab: nisab, rate: rate, zakat_due: due&.round(2), above_nisab: above,
-        status: status, projected_zakat_due: projected, continuity: continuity
+        status: status, projected_zakat_due: projected, continuity: continuity,
+        known_subtotal: known_subtotal, conditional_estimate: conditional&.round(2),
+        crypto_mode: Zakat::CryptoPolicy.enabled? ? crypto_mode : nil
       )
+    end
+
+    # Spec v1.1 §6: with any crypto holding unresolved (NEEDS_DATA,
+    # REQUIRES_REVIEW) there is no final amount. The known subtotal (net
+    # wealth of everything counted) is kept, and the Zakat on it when it alone
+    # reaches Nisab, as a conditional estimate. The status is PARTIAL_ESTIMATE
+    # when some crypto was counted (demo mode), else REQUIRES_REVIEW, else
+    # NEEDS_DATA (missing_information). Without crypto nothing changes.
+    def crypto_outcome(asset_lines, status, due, net)
+      unresolved = asset_lines.select { |line| line.crypto_state.in?(Zakat::CryptoPolicy::UNRESOLVED_STATES) }
+      return [ status, due, nil, nil ] if unresolved.empty? || !status.in?(%i[due below_nisab])
+
+      conditional = status == :due ? due : nil
+      status = if asset_lines.any? { |line| line.crypto && line.included } then :partial_estimate
+      elsif unresolved.any? { |line| line.crypto_state == :requires_review } then :requires_review
+      else :missing_information
+      end
+      [ status, nil, net, conditional ]
+    end
+
+    def crypto_mode
+      demo = @overrides.key?(:crypto_demo_mode) ? @overrides[:crypto_demo_mode] : profile.crypto_demo_mode
+      demo ? :demo : :production
+    end
+
+    # A crypto holding under the draft policy crypto_nzf_draft_v1. Only an
+    # ELIGIBLE holding (CZ01/CZ02) in demo mode is counted, through the same
+    # rules as money (pool, Nisab basis, acquired_during_hawl, debts). In
+    # production mode it is REQUIRES_REVIEW: the policy is not approved.
+    def crypto_line(item, value, line)
+      classification = item.crypto
+      state = classification.state
+      reason = classification.reason_key
+      if state == :eligible && value.nil?
+        state, reason = :needs_data, :no_rate
+      elsif state == :eligible && crypto_mode == :production && !Zakat::CryptoPolicy.policy_approved?
+        state, reason = :requires_review, :policy_not_approved
+      end
+
+      built = if state != :eligible
+        line.call(false, :crypto_policy, :"crypto_#{state}")
+      elsif acquired_this_hawl?(item) && rules["acquired_during_hawl"] == "separate_hawl"
+        line.call(false, "acquired_during_hawl", :acquired_separate_hawl, params: { date: I18n.l(item.acquired_on) })
+      else
+        line.call(true, :crypto_policy, :crypto_conditional_estimate)
+      end
+
+      built.with(crypto: {
+        cz_code: classification.cz_code, state: state, reason_key: reason, source_ids: classification.source_ids,
+        policy_id: Zakat::CryptoPolicy.policy_id, mode: crypto_mode, **(item.crypto_price || {})
+      })
     end
 
     # ALG-STATUS-01: missing information first, then Nisab, then the Hawl. A
@@ -260,6 +320,8 @@ class Zakat::Calculator
       }
 
       return line.call(false, :user_choice, :not_your_share) if item.share.to_d.zero?
+      return line.call(false, :user_choice, :excluded_by_you) if item.crypto? && item.treatment == "exclude"
+      return crypto_line(item, value, line) if item.crypto?
       return line.call(false, :app_default, (item.by_weight? ? :no_price : :no_rate)) if value.nil?
       return line.call(false, :user_choice, :excluded_by_you) if item.treatment == "exclude"
       return line.call(true, :user_choice, :included_by_you) if item.treatment == "include"

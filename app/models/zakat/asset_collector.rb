@@ -29,8 +29,12 @@ class Zakat::AssetCollector
     :due_within_year, :due_within_year_source, :currently_due, :currently_due_suggestion, :currently_due_suggestion_source,
     :acquired_on, :hawl_floor, :hawl_floor_source,
     :account_id, :manual_asset_id, :accountable_type, :subtype,
+    :crypto, :crypto_price,
     keyword_init: true
   ) do
+    # +crypto+: the holding's Zakat::CryptoClassifier::Classification, set
+    # only while crypto handling is enabled (Zakat::CryptoPolicy.enabled?).
+    def crypto? = !crypto.nil?
     def asset? = side == :asset
     def liability? = side == :liability
     def automatic? = source == :automatic
@@ -136,6 +140,10 @@ class Zakat::AssetCollector
 
   def missing_for(item, rules: profile.resolved_rules)
     rules = rules.to_h.stringify_keys
+    # Crypto holdings report their own state (NEEDS_DATA, REQUIRES_REVIEW)
+    # on their line; they never block the rest of the assessment here.
+    return nil if item.crypto?
+
     key = if item.share.to_d.zero? then nil
     elsif !item.known? then :conversion
     elsif item.treatment != "auto" then nil
@@ -218,12 +226,18 @@ class Zakat::AssetCollector
         add_due_within_year(item, account, setting, share) if account.accountable_type == "Loan"
         add_currently_due(item, account, setting) if item.liability?
         add_hawl_floor(item, account, share) if item.category == :cash
+        item.crypto = Zakat::CryptoClassifier.account if item.category == :crypto && Zakat::CryptoPolicy.enabled?
         item
       end
     end
 
     def manual_items
-      profile.manual_assets.ordered.map do |asset|
+      assets = profile.manual_assets.ordered.to_a
+      assets.reject!(&:crypto?) unless Zakat::CryptoPolicy.enabled?
+
+      assets.map do |asset|
+        next crypto_item(asset) if asset.crypto?
+
         Item.new(
           key: "manual:#{asset.id}",
           source: :manual,
@@ -245,6 +259,36 @@ class Zakat::AssetCollector
           manual_asset_id: asset.id
         )
       end
+    end
+
+    # A crypto holding: quantity × owned share × unit price, converted with
+    # the dated rate of the valuation day. Exact decimals; nothing is rounded
+    # before aggregation. Unknown (nil) unless every input is there.
+    def crypto_item(asset)
+      classification = asset.crypto_classification(date: date)
+      native = if asset.quantity && asset.owned_share && asset.unit_price && asset.price_currency.present?
+        asset.quantity.to_d * asset.owned_share.to_d * asset.unit_price.to_d
+      end
+
+      Item.new(
+        key: "manual:#{asset.id}",
+        source: :manual,
+        name: asset.name,
+        category: :crypto,
+        side: :asset,
+        value: native && classification.state != :needs_data ? convert(Money.new(native, asset.price_currency)) : nil,
+        original: native && Money.new(native, asset.price_currency),
+        share: asset.owned_share || BigDecimal(1),
+        usage: asset.purpose,
+        treatment: "auto",
+        acquired_on: asset.acquired_on,
+        manual_asset_id: asset.id,
+        crypto: classification,
+        crypto_price: {
+          asset_id: asset.asset_id, quantity: asset.quantity, unit_price: asset.unit_price,
+          price_currency: asset.price_currency, priced_on: asset.priced_on, price_source: asset.price_source
+        }
+      )
     end
 
     def category_for(account)

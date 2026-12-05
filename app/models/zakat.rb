@@ -45,6 +45,7 @@ module Zakat
     when :user_choice then I18n.t("zakat.rule_sources.user_choice")
     when :scholar_choice then I18n.t("zakat.rule_sources.scholar_choice")
     when :app_default then I18n.t("zakat.rule_sources.app_default")
+    when :crypto_policy then I18n.t("zakat.rule_sources.crypto_policy", policy: Zakat::CryptoPolicy.policy_id)
     else
       if Zakat::Rulebook.current.rule?(rule)
         I18n.t("zakat.rule_sources.rule", title: I18n.t("zakat.rules.#{rule}.title"))

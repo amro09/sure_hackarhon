@@ -224,12 +224,17 @@ en:
       user_choice: Your choice
       scholar_choice: Your choice, on a question the rulebook does not cover
       app_default: App default, not a ruling; you can change it
+      crypto_policy: "Draft crypto policy %{policy} (not approved)"
     constants:
       gold_nisab_grams: Nisab of gold
       silver_nisab_grams: Nisab of silver
       rate: Rate
       hawl: Hawl
     reasons:
+      crypto_conditional_estimate: Conditional estimate under a draft policy; not a ruling on permissibility.
+      crypto_requires_review: Not counted; needs review before any amount can be final.
+      crypto_needs_data: Not counted; information is missing.
+      crypto_not_due: Not counted; nothing to count.
       included_by_you: Counted, you chose to include it.
       no_price: Not counted yet, today's metal price is missing.
       cash: Counted in full as money.
@@ -557,6 +562,8 @@ en:
       below_nisab: Below Nisab; nothing is due.
       hawl_not_completed: Hawl not completed; nothing is due yet.
       due: Nisab and Hawl are met under your settings.
+      requires_review: Requires review; a digital asset has no approved rule, so there is no final amount.
+      partial_estimate: Partial estimate; some digital assets are unresolved, so there is no final amount.
     continuity:
       broken_title: Your Hawl did not stay at or above Nisab
       restarted: >-
