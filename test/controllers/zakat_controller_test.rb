@@ -47,8 +47,15 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match I18n.t("zakat.dashboard.sources.title"), response.body
     assert_select "a[href=?]", zakat_calculator_path(anchor: "zakat-rules")
-    Zakat::Rulebook.current.references_for_methodology("palestine").each do |reference|
-      assert_select "a[href=?]", reference.url
+    references = Zakat::Rulebook.current.references_for_methodology("palestine")
+    assert references.any?(&:link?)
+    references.each do |reference|
+      if reference.link?
+        assert_select "a[href=?]", reference.url
+      else
+        assert_select "span", text: reference.title
+        assert_select "a", text: reference.title, count: 0
+      end
     end
   end
 

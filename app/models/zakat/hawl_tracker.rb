@@ -283,10 +283,19 @@ class Zakat::HawlTracker
         next unless item.automatic? && item.category.in?(MONEY_CATEGORIES)
         next if item.share.to_d.zero? || item.treatment == "exclude" || item.value.nil?
 
-        original = item.original.amount.to_d
-        rate = original.zero? ? BigDecimal(1) : (item.value / (original * item.share))
+        rate = rate_to_profile(item.original.currency.iso_code)
+        next if rate.nil?
+
         result[item.account_id] = [ item.share, rate ]
       end
+    end
+
+    # Today's rate from a currency into the profile's; nil when there is
+    # none (the account is then left out, never converted 1:1).
+    def rate_to_profile(iso_code)
+      Money.new(1, iso_code).exchange_to(profile.currency, date: today).amount.to_d
+    rescue Money::ConversionError
+      nil
     end
 
     def earliest_balance_date
@@ -317,7 +326,9 @@ class Zakat::HawlTracker
           index += 1 while index + 1 < account_rows.size && account_rows[index + 1][1] <= date
           next if index.negative?
 
-          totals[date] += account_rows[index][3].to_d * share * rate
+          # An overdrawn day counts as zero, as today's balance does
+          # (Zakat::AssetCollector.countable_balance).
+          totals[date] += [ account_rows[index][3].to_d, BigDecimal(0) ].max * share * rate
         end
       end
       totals

@@ -33,6 +33,18 @@ class Zakat::CalculatorsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".privacy-sensitive", minimum: 4
   end
 
+  test "a reference without a url is shown as text, not as a link" do
+    sign_in @admin
+
+    get zakat_calculator_url
+
+    assert_response :success
+    title = Zakat::Rulebook.current.all_references.find { |ref| ref.key == "ps_scholar_answers" }.title
+    assert_select "span", text: title
+    assert_select "a", text: title, count: 0
+    assert_select "a[href^='docs/']", count: 0
+  end
+
   test "the dashboard shows the estimate" do
     sign_in @admin
 

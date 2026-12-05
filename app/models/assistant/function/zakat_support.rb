@@ -75,6 +75,6 @@ module Assistant::Function::ZakatSupport
     end
 
     def zakat_references(references)
-      references.map { |ref| { title: ref.title, publisher: ref.publisher, url: ref.url } }
+      references.map { |ref| { title: ref.title, publisher: ref.publisher, url: ref.link? ? ref.url : nil } }
     end
 end

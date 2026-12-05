@@ -130,7 +130,7 @@ methodologies: [palestine, hanafi, maliki, shafii, hanbali, custom]
 
 methodology_notes:
   palestine:
-    summary: "Palestinian Dar al-Ifta and Higher Fatwa Council positions, plus answers from a scholar consulted by the team on 4 Dec 2026. Suggested Nisab basis: gold, 85 g (Fatwa 886); the official 1447/2026 threshold is JOD 7,000."
+    summary: "Palestinian Dar al-Ifta and Higher Fatwa Council positions, plus answers from a scholar consulted by the team on 4 Dec 2026. Suggested Nisab basis: gold, 85 g (Fatwa 886)."
     references: [ps_nisab_886, ps_scholar_answers]
 
 references:
@@ -233,4 +233,5 @@ references:
   ps_scholar_answers:
     title: "أجوبة على أسئلة فريق المشروع حول الحول والمال المستفاد والدين والتقاعد والديون للمكلف (4 ديسمبر 2026)"
     publisher: "Scholar consulted by the team (name to be added)"
-    url: "docs/zakat/scholar-answers-2026-12-04.md"
+    # Not published online, so no url: the app shows the title as plain text.
+    # The answers are kept in docs/zakat/scholar-answers-2026-12-04.md.

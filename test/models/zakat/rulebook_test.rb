@@ -116,6 +116,17 @@ class Zakat::RulebookTest < ActiveSupport::TestCase
     @rulebook.all_references.each { |ref| assert_reference_reachable ref }
   end
 
+  test "the scholar answers have no url, so they are shown as text and never as a broken link" do
+    ref = @rulebook.all_references.find { |reference| reference.key == "ps_scholar_answers" }
+
+    assert_nil ref.url
+    assert_not ref.link?
+  end
+
+  test "the palestine summary states no threshold without a cited source" do
+    assert_no_match(/JOD|7,000/, @rulebook.methodology_note("palestine")["summary"])
+  end
+
   test "every option has a label in the locale" do
     @rulebook.rule_keys.each do |key|
       assert I18n.exists?("zakat.rules.#{key}.title"), "missing title for #{key}"
@@ -127,11 +138,15 @@ class Zakat::RulebookTest < ActiveSupport::TestCase
   end
 
   private
-    # A reference is a public https page, or a document kept in this
-    # repository (the scholar answers).
+    # A reference is a public https page, or has no url at all (the scholar
+    # answers, not published online) and is shown as plain text. A repository
+    # path is not a url: it would render as a broken link.
     def assert_reference_reachable(ref)
-      return assert_match(%r{\Ahttps://}, ref.url) unless ref.url.start_with?("docs/")
+      assert ref.title.present?, "#{ref.key} has no title"
+      assert ref.publisher.present?, "#{ref.key} has no publisher"
+      return assert_not(ref.link?, "#{ref.key} has no url but would be linked") if ref.url.nil?
 
-      assert Rails.root.join(ref.url).exist?, "#{ref.key} points at a missing file #{ref.url}"
+      assert_match(%r{\Ahttps://}, ref.url)
+      assert ref.link?
     end
 end

@@ -143,6 +143,29 @@ class Zakat::AssetCollectorTest < ActiveSupport::TestCase
     assert_equal :balances, item.hawl_floor_source
   end
 
+  test "an overdrawn asset account counts as zero wealth, not as a positive amount" do
+    overdrawn = @family.accounts.create!(name: "Overdrawn checking", balance: -750, currency: "USD", owner: users(:family_admin), accountable: Depository.new(subtype: "checking"))
+
+    item = item_for(Zakat::AssetCollector.new(@admin_profile, date: @date), overdrawn)
+
+    assert item.asset?
+    assert_equal BigDecimal(0), item.value
+    assert_equal BigDecimal(0), item.original.amount
+  end
+
+  test "a credit on a card is not a debt to deduct" do
+    card = @family.accounts.create!(name: "Card in credit", balance: -200, currency: "USD", owner: users(:family_admin), accountable: CreditCard.new)
+
+    collector = Zakat::AssetCollector.new(@admin_profile, date: @date)
+    item = item_for(collector, card)
+    assert item.liability?
+    assert_equal BigDecimal(0), item.value
+    assert_nil Zakat::AssetCollector.currently_due_suggestion(card, date: @date), "a credit is not suggested as due"
+
+    deduction = Zakat::DebtDeduction.new(items: [ item ], rule: "full")
+    assert_equal BigDecimal(0), deduction.total
+  end
+
   test "manual entries are collected as manual items" do
     @admin_profile.manual_assets.create!(name: "Gold coins", kind: "gold", weight_grams: 20, purity: 1, currency: "USD")
     @admin_profile.manual_assets.create!(name: "Cash at home", kind: "cash", amount: 300, currency: "USD")

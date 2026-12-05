@@ -4,7 +4,10 @@
 class Zakat::Rulebook
   PATH = Rails.root.join("config/zakat/rulebook.yml")
 
-  Reference = Data.define(:key, :title, :publisher, :url)
+  Reference = Data.define(:key, :title, :publisher, :url) do
+    # Only a web address is linked; a reference without one is shown as text.
+    def link? = url.to_s.match?(%r{\Ahttps?://}i)
+  end
 
   class << self
     def current

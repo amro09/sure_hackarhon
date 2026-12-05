@@ -3,7 +3,11 @@
   <ul class="space-y-1" aria-label="<%= t("zakat.shared.references") %>">
     <% references.each do |reference| %>
       <li>
-        <%= link_to reference.title, reference.url, target: "_blank", rel: "noopener noreferrer", lang: "ar", dir: "auto", class: "text-link underline underline-offset-2" %>
+        <% if reference.link? %>
+          <%= link_to reference.title, reference.url, target: "_blank", rel: "noopener noreferrer", lang: "ar", dir: "auto", class: "text-link underline underline-offset-2" %>
+        <% else %>
+          <span lang="ar" dir="auto" class="text-primary"><%= reference.title %></span>
+        <% end %>
         <span class="text-subdued">· <%= reference.publisher %></span>
       </li>
     <% end %>

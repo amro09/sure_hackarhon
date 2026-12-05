@@ -54,7 +54,7 @@ class Zakat::ReportPdf
       pdf.text clean("#{I18n.t("zakat.rules.#{rule_key}.title")}: #{Zakat.rule_option_label(rule_key, option)}"), style: :bold
       holders = rulebook.schools_holding(rule_key, option).map { |school| I18n.t("zakat.methodologies.#{school}") }.to_sentence
       pdf.text clean(I18n.t("zakat.calculators.rules.held_by", holders: holders.presence || I18n.t("zakat.calculators.rules.no_school")))
-      rulebook.references_for_rule(rule_key).each { |ref| pdf.text clean("#{ref.publisher}: #{ref.url}"), size: 8, color: "555555" }
+      rulebook.references_for_rule(rule_key).each { |ref| pdf.text clean("#{ref.publisher}: #{ref.link? ? ref.url : ref.title}"), size: 8, color: "555555" }
       pdf.move_down 4
     end
 

@@ -49,10 +49,12 @@ class Zakat::AssetCollector
     case account.accountable_type
     when "Loan"
       payment = account.accountable.monthly_payment
-      [ [ payment.amount, account.balance.to_d.abs ].min, :loan_instalment ] if payment&.amount&.positive?
+      [ [ payment.amount, countable_balance(account) ].min, :loan_instalment ] if payment&.amount&.positive?
     when "CreditCard"
       statement = card_statement_balance(account, date)
-      statement ? [ statement, :card_statement ] : [ account.balance.to_d.abs, :card_balance ]
+      if statement then [ statement, :card_statement ]
+      elsif countable_balance(account).positive? then [ countable_balance(account), :card_balance ]
+      end
     end
   end
 
@@ -62,7 +64,16 @@ class Zakat::AssetCollector
 
     month = date.day >= close_day ? date : date.prev_month
     closed_on = Date.new(month.year, month.month, [ close_day, month.end_of_month.day ].min)
-    account.balances.where(currency: account.currency, date: ..closed_on).order(date: :desc).limit(1).pick(:end_balance)&.to_d&.abs
+    balance = account.balances.where(currency: account.currency, date: ..closed_on).order(date: :desc).limit(1).pick(:end_balance)&.to_d
+    balance if balance&.positive?
+  end
+
+  # The balance that counts, in the account's currency. Sure stores what is
+  # owed on a liability as a positive balance, so a negative balance is an
+  # overdraft on an asset or a credit on a liability: neither is wealth to
+  # count nor a debt to deduct, so it counts as zero.
+  def self.countable_balance(account)
+    [ account.balance.to_d, BigDecimal(0) ].max
   end
 
   def self.category_for(account)
@@ -179,7 +190,8 @@ class Zakat::AssetCollector
       accounts.map do |account|
         setting = settings_by_account[account.id]
         share = share_for(account, setting)
-        native = Money.new(account.balance.to_d.abs * share, account.currency)
+        balance = self.class.countable_balance(account)
+        native = Money.new(balance * share, account.currency)
 
         item = Item.new(
           key: "account:#{account.id}",
@@ -188,7 +200,7 @@ class Zakat::AssetCollector
           category: category_for(account),
           side: account.classification == "liability" ? :liability : :asset,
           value: convert(native),
-          original: Money.new(account.balance.to_d.abs, account.currency),
+          original: Money.new(balance, account.currency),
           share: share,
           intent: setting&.intent,
           treatment: setting&.treatment || "auto",
@@ -239,7 +251,7 @@ class Zakat::AssetCollector
         item.due_within_year = convert(Money.new(setting.due_within_year_amount, account.currency))
         item.due_within_year_source = :user
       elsif (payment = account.accountable.monthly_payment) && payment.amount.positive?
-        yearly = [ payment.amount * 12, account.balance.to_d.abs ].min * share
+        yearly = [ payment.amount * 12, self.class.countable_balance(account) ].min * share
         item.due_within_year = convert(Money.new(yearly, account.currency))
         item.due_within_year_source = :schedule
       end
