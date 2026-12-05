@@ -9,7 +9,12 @@
   <div>
     <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.calculators.steps.estimated_due") %></p>
     <p class="text-3xl font-medium text-primary tabular-nums privacy-sensitive"><%= zakat_money(result.zakat_due, currency) %></p>
-    <% if result.zakat_due.nil? %>
+    <% if result.known_subtotal %>
+      <p class="text-xs text-warning mt-1 privacy-sensitive"><%= t("zakat.assets.digital.known_subtotal", amount: zakat_money(result.known_subtotal, currency)) %></p>
+      <% if result.conditional_estimate %>
+        <p class="text-xs text-warning mt-1 privacy-sensitive"><%= t("zakat.assets.digital.conditional_estimate", amount: zakat_money(result.conditional_estimate, currency)) %></p>
+      <% end %>
+    <% elsif result.zakat_due.nil? %>
       <p class="text-xs text-warning mt-1"><%= t("zakat.calculators.steps.due_unknown") %></p>
     <% elsif result.blocking_missing? %>
       <p class="text-xs text-warning mt-1"><%= t("zakat.calculators.steps.incomplete") %></p>

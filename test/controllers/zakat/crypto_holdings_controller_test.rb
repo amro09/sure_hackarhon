@@ -81,6 +81,16 @@ class Zakat::CryptoHoldingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, digital.text.scan("My exchange").size, "listed once, in Digital assets"
   end
 
+  test "the calculation page shows the crypto line for review under the draft policy" do
+    btc
+    sign_in @admin
+
+    get zakat_calculator_url
+    assert_response :success
+    assert_match "Not counted; needs review before any amount can be final.", response.body
+    assert_match "Draft crypto policy crypto_nzf_draft_v1", response.body
+  end
+
   test "another member of the family cannot see, change or delete your holdings" do
     holding = btc
     Zakat::Profile.create!(user: @member, family: @member.family, currency: "USD", methodology: "maliki", nisab_basis: "gold")

@@ -54,7 +54,8 @@
         <p class="text-sm text-primary"><%= zakat_money(line.value, result.currency) %></p>
         <% if line.crypto[:unit_price] %>
           <p class="text-xs text-secondary whitespace-normal">
-            <%= t("zakat.assets.digital.price", quantity: line.crypto[:quantity].to_d.to_s("F"), price: line.crypto[:unit_price].to_d.to_s("F"),
+            <% decimal = ->(value) { number_with_precision(value, precision: 18, strip_insignificant_zeros: true, delimiter: ",") } %>
+            <%= t("zakat.assets.digital.price", quantity: decimal.call(line.crypto[:quantity]), price: decimal.call(line.crypto[:unit_price]),
                   currency: line.crypto[:price_currency], date: line.crypto[:priced_on] ? l(line.crypto[:priced_on]) : "—",
                   source: line.crypto[:price_source].presence || t("zakat.assets.digital.no_source")) %>
           </p>
