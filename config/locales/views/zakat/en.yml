@@ -106,6 +106,8 @@ en:
       minor_account: Account held for a child
       stocks: Shares and funds
       crypto: Crypto
+      crypto_bitcoin: "Crypto: Bitcoin (draft policy)"
+      crypto_litecoin: "Crypto: Litecoin (draft policy)"
       personal_property: Home
       business_property: Commercial or investment property
       property: Property (not classified)
@@ -476,7 +478,10 @@ en:
         change: Change
         pdf_characters_replaced: Some characters cannot be shown in this PDF and appear as "?". The print view shows them all.
     simulations:
+      crypto_source: Hypothetical purchase in the simulator
       show:
+        crypto_price_percent: Change in crypto prices (%)
+        crypto_price_percent_help: Applies to every digital asset holding. It counts only where crypto counts (demo mode); a draft policy, not a ruling.
         title: What if
         subtitle: Try other values, prices and wealth, and compare the four schools on the same inputs.
         nothing_saved: This is a simulation. Nothing you enter here is saved or changes your records.
@@ -486,6 +491,7 @@ en:
           price: a price that is not above zero
           extra: an amount that is not a positive number
           kind: an unknown kind of wealth
+          crypto_price_percent: a crypto price change outside -100% to 1,000%
         results_title: Your methodology, real and simulated
         figure: Figure
         real: Real

@@ -7,6 +7,17 @@ class Zakat::Simulation
   DEBT_KINDS = %w[short_term_debt long_term_debt].freeze
   MAX_EXTRA = 10
   MAX_AMOUNT = BigDecimal("1e15")
+  # Hypothetical crypto: buying a coin on the policy's allowlist (an extra of
+  # kind "crypto_<asset id>"), selling one (its value set to 0 under
+  # item_values, plus a cash extra for the proceeds), and a change in crypto
+  # prices in percent, applied to every crypto holding's value.
+  CRYPTO_PERCENT_RANGE = (BigDecimal(-100)..BigDecimal(1_000))
+
+  def self.extra_kinds
+    return EXTRA_KINDS unless Zakat::CryptoPolicy.enabled?
+
+    EXTRA_KINDS + Zakat::CryptoPolicy.allowlist.keys.map { |asset_id| "crypto_#{asset_id}" }
+  end
 
   Extra = Data.define(:name, :kind, :amount, :due_within_year)
   Comparison = Data.define(:methodology, :result, :change)
@@ -21,10 +32,10 @@ class Zakat::Simulation
     parse!
   end
 
-  attr_reader :item_values, :prices, :extras
+  attr_reader :item_values, :prices, :extras, :crypto_price_percent
 
   def active?
-    item_values.any? || prices.any? || extras.any?
+    item_values.any? || prices.any? || extras.any? || !crypto_price_percent.nil?
   end
 
   def items
@@ -67,7 +78,16 @@ class Zakat::Simulation
     end
 
     def overrides
-      @overrides ||= { item_values: item_values, prices: prices, extra_items: extra_items }
+      @overrides ||= { item_values: crypto_price_values.merge(item_values), prices: prices, extra_items: extra_items }
+    end
+
+    # Each crypto holding's value moved by the hypothetical price change; a
+    # value the member set directly wins.
+    def crypto_price_values
+      return {} if crypto_price_percent.nil?
+
+      factor = 1 + crypto_price_percent / 100
+      items.select { |item| item.crypto? && !item.value.nil? }.to_h { |item| [ item.key, item.value * factor ] }
     end
 
     def difference(value, base)
@@ -100,7 +120,7 @@ class Zakat::Simulation
         next if extra["amount"].blank?
 
         kind = extra["kind"].to_s
-        unless EXTRA_KINDS.include?(kind)
+        unless self.class.extra_kinds.include?(kind)
           @errors << :kind
           next
         end
@@ -110,7 +130,21 @@ class Zakat::Simulation
         due = extra["due_within_year"].presence && amount(extra["due_within_year"], :extra)
         Extra.new(name: extra["name"].to_s.strip.first(100).presence || I18n.t("zakat.categories.#{kind}"), kind: kind, amount: value, due_within_year: due)
       end
+      @crypto_price_percent = parse_crypto_percent(@params["crypto_price_percent"])
       @errors.uniq!
+    end
+
+    def parse_crypto_percent(raw)
+      return nil if raw.blank? || !Zakat::CryptoPolicy.enabled?
+
+      value = BigDecimal(raw.to_s.strip)
+      return value if CRYPTO_PERCENT_RANGE.cover?(value)
+
+      @errors << :crypto_price_percent
+      nil
+    rescue ArgumentError
+      @errors << :crypto_price_percent
+      nil
     end
 
     def amount(raw, error)
@@ -126,6 +160,8 @@ class Zakat::Simulation
 
     def extra_items
       @extra_items ||= extras.each_with_index.map do |extra, index|
+        next crypto_extra_item(extra, index) if extra.kind.start_with?("crypto_")
+
         debt = DEBT_KINDS.include?(extra.kind)
         Zakat::AssetCollector::Item.new(
           key: "simulation:#{index}", source: :simulation, name: extra.name, category: extra.kind.to_sym,
@@ -137,5 +173,23 @@ class Zakat::Simulation
           due_within_year_source: extra.kind == "long_term_debt" && extra.due_within_year ? :user : nil
         )
       end
+    end
+
+    # A hypothetical purchase of an allowlisted coin on the simulated day,
+    # worth +amount+ in the profile currency. It follows the same policy as a
+    # real holding: counted only in demo mode, and under the member's rule
+    # for wealth acquired during the Hawl.
+    def crypto_extra_item(extra, index)
+      asset_id = extra.kind.delete_prefix("crypto_")
+      listed = Zakat::CryptoPolicy.allowlisted(asset_id)
+      Zakat::AssetCollector::Item.new(
+        key: "simulation:#{index}", source: :simulation, name: extra.name, category: :crypto, side: :asset,
+        value: extra.amount, original: Money.new(extra.amount, profile.currency), share: BigDecimal(1), treatment: "auto",
+        acquired_on: date,
+        crypto: Zakat::CryptoClassifier::Classification.new(
+          cz_code: listed.fetch("cz_code"), state: :eligible, reason_key: :policy_currency_like, source_ids: listed.fetch("source_ids")
+        ),
+        crypto_price: { asset_id: asset_id, price_source: I18n.t("zakat.simulations.crypto_source") }
+      )
     end
 end

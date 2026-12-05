@@ -27,7 +27,8 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | Crypto P0-3: Digital assets UI | done | e2f1919eb |
 | Crypto P0-4: docs + synthetic judge demo | done | a6d9dd07e |
 | Crypto P0-5: checks, this log, push | done | see "Crypto" below |
-| Crypto P1: simulator, property tests | not started | — |
+| Crypto P1: property tests | done | 85c081de2 |
+| Crypto P1: simulator (buy, sell, price change) | done | see git log |
 | Final verification, guide, push, report | done | see below and FINAL_REPORT.md |
 
 ## Baseline
@@ -507,13 +508,17 @@ PARALLEL_WORKERS=4 bin/rails test test/models/zakat test/controllers/zakat test/
   test/mailers/zakat_mailer_test.rb test/jobs/zakat_reminders_job_test.rb
 ```
 
-**Zakat suite:** 340 runs, 75,526 assertions, 0 failures, 0 errors, 0 skips. Before the crypto work it was 308 runs on the team branch tip ab419601e plus the classifier tests.
+**Zakat suite (after P1):** 355 runs, 76,534 assertions, 0 failures, 0 errors, 0 skips. After P0 it was 340 runs, 75,526 assertions. Before the crypto work it was 308 runs on the team branch tip ab419601e plus the classifier tests.
 
 **The 47 crypto tests (179 assertions, all pass):**
 - `crypto_classifier_test.rb`: 15;
 - `crypto_calculator_test.rb`: 23;
 - `crypto_demo_test.rb`: 2;
-- `crypto_holdings_controller_test.rb`: 7.
+- `crypto_holdings_controller_test.rb`: 7 (8 after the calculation-page test).
+
+**P1 tests:**
+- `crypto_property_test.rb`: 8 seeded properties, 60 trials each (980 assertions); replay with `ZAKAT_PROPERTY_SEED`;
+- `crypto_simulation_test.rb`: 6 (buy, production buy, allowlist only, sale, price change, flag off).
 
 **Other checks:**
 - RuboCop on every changed Ruby file: no offenses.

@@ -58,6 +58,15 @@
           <% end %>
         </div>
       <% end %>
+      <% if Zakat::CryptoPolicy.enabled? %>
+        <div class="space-y-1">
+          <%= label_tag "simulation_crypto_price_percent", t(".crypto_price_percent"), class: "text-sm text-primary" %>
+          <%= number_field_tag "simulation[crypto_price_percent]", simulation.crypto_price_percent&.to_s("F"),
+                id: "simulation_crypto_price_percent", min: -100, max: 1000, step: "0.01",
+                class: "w-full rounded-lg border border-primary bg-container px-3 py-2 text-sm text-primary" %>
+          <p class="text-xs text-secondary"><%= t(".crypto_price_percent_help") %></p>
+        </div>
+      <% end %>
     <% end %>
 
     <%= render DS::Card.new(class: "space-y-4") do %>
@@ -89,7 +98,7 @@
           <fieldset class="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <legend class="sr-only"><%= t(".extra_legend", number: index + 1) %></legend>
             <%= ef.text_field :name, maxlength: 100, label: t(".extra_name") %>
-            <%= ef.select :kind, Zakat::Simulation::EXTRA_KINDS.map { |kind| [ t("zakat.categories.#{kind}"), kind ] }, { label: t(".extra_kind") } %>
+            <%= ef.select :kind, Zakat::Simulation.extra_kinds.map { |kind| [ t("zakat.categories.#{kind}"), kind ] }, { label: t(".extra_kind") } %>
             <%= ef.number_field :amount, min: 0, step: "0.01", label: t(".extra_amount") %>
             <%= ef.number_field :due_within_year, min: 0, step: "0.01", label: t(".extra_due") %>
           </fieldset>

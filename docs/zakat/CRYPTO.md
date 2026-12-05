@@ -49,6 +49,11 @@ To count such an account's coins, the member adds them as holdings and excludes 
 - **Real-provider verification: BLOCKED.** There is no crypto price provider in the app, and none was added (out of scope today). No real crypto quote was fetched or tested.
 - Holdings on exchange accounts are not read (see gaps).
 
+### Simulator and property tests (P1)
+
+- **What if:** a hypothetical buy of an allowlisted coin (extra kind `crypto_bitcoin` / `crypto_litecoin`), a sale (the holding's value set to 0, plus a cash extra), and a crypto price change in percent (-100 to 1,000). Nothing is saved, and the same policy applies: counted only in demo mode.
+- **Property tests:** splitting across wallets, order, zero quantity, proportional ownership, rounding after aggregation, unresolved holdings never complete, production never counts, duplicate import refused.
+
 ## 4. Evidence matrix (CZ ↔ CR ↔ tests)
 
 | Rule | State | CR | Tests (`test/models/zakat/crypto_*`) |
@@ -103,5 +108,4 @@ The full counts are in `PROGRESS.md` ("Crypto"). The new files are:
 - An Arabic UI.
 - Production approval of the policy, its Nisab basis and its Hawl and debt integration. These are the v1.1 §10 questions for a reviewer.
 - The CZ03 trade-token path (behind review; no flag built).
-- The simulator and property tests (P1) were not built.
 - In the Hawl scan, a demo holding is valued at its one stored price for every day (as manual stocks are today). There is no daily crypto price history.

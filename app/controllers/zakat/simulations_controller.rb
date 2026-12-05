@@ -12,6 +12,6 @@ class Zakat::SimulationsController < ApplicationController
 
   private
     def simulation_params
-      params.fetch(:simulation, {}).permit(item_values: {}, prices: %i[gold silver], extras: %i[name kind amount due_within_year]).to_h
+      params.fetch(:simulation, {}).permit(:crypto_price_percent, item_values: {}, prices: %i[gold silver], extras: %i[name kind amount due_within_year]).to_h
     end
 end
