@@ -1,0 +1,123 @@
+<% content_for :title, t(".title") %>
+<% hawl = @hawl %>
+<% currency = zakat_profile.currency %>
+
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle") %>
+
+  <% if hawl.started? %>
+    <% continuity = hawl.continuity %>
+    <%= render "zakat/shared/hawl_counter", hawl: hawl, continuity: continuity %>
+
+    <section class="grid grid-cols-1 @2xl:grid-cols-3 gap-3" aria-label="<%= t(".dates") %>">
+      <%= render DS::Card.new do %>
+        <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t(".status") %></p>
+        <div class="flex items-center gap-3 mt-2">
+          <%= render DS::ProgressRing.new(percent: (hawl.progress * 100).round, size: 48, stroke_width: 5, show_percent: false, label: t(".progress", percent: (hawl.progress * 100).round)) %>
+          <p class="text-lg font-medium text-primary"><%= t("zakat.hawls.statuses.#{hawl.status}") %></p>
+        </div>
+      <% end %>
+      <%= render DS::Card.new do %>
+        <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t(".started") %></p>
+        <p class="text-lg font-medium text-primary mt-2"><%= hawl.start_hijri %></p>
+        <p class="text-xs text-secondary"><%= format_date(hawl.start_on, :long) %></p>
+        <p class="text-xs text-subdued mt-1"><%= hawl.last_calculation ? t(".start_from_record") : t(".start_from_settings") %></p>
+      <% end %>
+      <%= render DS::Card.new do %>
+        <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t(".due") %></p>
+        <p class="text-lg font-medium text-primary mt-2"><%= hawl.end_hijri %></p>
+        <p class="text-xs text-secondary"><%= format_date(hawl.end_on, :long) %></p>
+      <% end %>
+    </section>
+
+    <% if continuity %>
+      <%= render "zakat/shared/continuity", continuity: continuity %>
+      <% if !continuity.broken? && continuity.through > continuity.start_on %>
+        <p class="text-xs text-secondary"><%= t("zakat.continuity.held", rule: zakat_rule_option_label("nisab_continuity", continuity.rule), through: format_date(continuity.through, :long)) %></p>
+      <% end %>
+    <% elsif (dipped = hawl.dipped_below_nisab_on) %>
+      <%= render DS::Alert.new(variant: :warning, title: t(".dipped_title"), message: t(".dipped_body", date: format_date(dipped, :long))) %>
+    <% end %>
+
+    <%= render DS::Card.new(class: "space-y-3") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".chart_title") %></h2>
+      <% if hawl.current_nisab.nil? %>
+        <p class="text-sm text-warning"><%= t(".chart_no_nisab") %></p>
+      <% end %>
+      <% payload = hawl.chart_payload %>
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
+        <% payload[:series].each do |series| %>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full" style="background-color: <%= series[:color] %>"></span>
+            <%= series[:name] %>
+          </span>
+        <% end %>
+      </div>
+      <div class="w-full h-64 privacy-sensitive"
+           role="img"
+           aria-label="<%= t(".chart_title") %>"
+           data-controller="multi-series-chart"
+           data-multi-series-chart-data-value="<%= payload.to_json %>"
+           data-multi-series-chart-currency-value="<%= currency %>"></div>
+      <p class="text-xs text-subdued"><%= t(".chart_note") %></p>
+      <%= render DS::Disclosure.new(variant: :inline, align: :left, title: t(".data_table")) do %>
+        <%= render DS::Table.new(rows: hawl.series, label: t(".data_table")) do |table| %>
+          <% table.with_column(t(".date")) { |point| format_date(point.date) } %>
+          <% table.with_column(t("zakat.hawls.chart.wealth"), numeric: true, class: "privacy-sensitive") { |point| zakat_money(point.wealth, currency) } %>
+          <% table.with_column(t("zakat.hawls.chart.nisab"), numeric: true, class: "privacy-sensitive") { |point| zakat_money(point.nisab, currency) } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render DS::Card.new do %>
+      <%= render DS::EmptyState.new(icon: "calendar-clock", title: t(".not_started_title"), description: t(".not_started_body")) do |empty| %>
+        <% empty.with_action do %>
+          <%= render DS::Link.new(text: t(".set_start"), href: edit_zakat_profile_path, variant: "primary", icon: "settings-2") %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if hawl.last_calculation.nil? && (suggested = hawl.suggested_start_on) && suggested != hawl.start_on %>
+    <%= render DS::Card.new(class: "space-y-2") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".suggestion_title") %></h2>
+      <p class="text-sm text-secondary">
+        <%= t(".suggestion_body", date: format_date(suggested, :long), hijri: zakat_hijri(suggested)) %>
+      </p>
+      <div>
+        <%= render DS::Button.new(text: t(".use_suggestion"), href: zakat_profile_path, method: :patch, variant: "secondary",
+              params: { zakat_profile: { hawl_start_on: suggested.iso8601 } }) %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new(class: "space-y-3") do %>
+    <h2 class="text-sm font-medium text-primary"><%= t(".calendar_title") %></h2>
+    <p class="text-sm text-secondary"><%= t(".calendar_body") %></p>
+    <% if zakat_profile.calendar_feed_token.present? %>
+      <% feed_url = zakat_feed_url(token: zakat_profile.calendar_feed_token) %>
+      <div class="flex items-center gap-2" data-controller="clipboard">
+        <span data-clipboard-target="source" class="hidden"><%= feed_url %></span>
+        <input type="text" readonly autocomplete="off" value="<%= feed_url %>" aria-label="<%= t(".calendar_url") %>"
+               class="flex-1 min-w-0 text-xs bg-container-inset px-2 py-1.5 rounded-md border border-secondary font-mono text-primary">
+        <%= render DS::Button.new(variant: :icon, icon: "copy", data: { action: "clipboard#copy" }, aria: { label: t(".copy") }) %>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <%= render DS::Button.new(text: t(".new_link"), href: zakat_calendar_feed_path, method: :post, variant: "secondary", size: "sm",
+              confirm: CustomConfirm.new(title: t(".new_link_confirm_title"), body: t(".new_link_confirm_body"), btn_text: t(".new_link"))) %>
+        <%= render DS::Button.new(text: t(".turn_off"), href: zakat_calendar_feed_path, method: :delete, variant: "ghost", size: "sm") %>
+      </div>
+    <% else %>
+      <%= render DS::Button.new(text: t(".create_link"), href: zakat_calendar_feed_path, method: :post, variant: "secondary", icon: "calendar-plus") %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new(class: "space-y-2 text-sm text-secondary") do %>
+    <h2 class="text-sm font-medium text-primary"><%= t(".method_title") %></h2>
+    <p><%= Zakat::Rulebook.current.constant("hawl")["summary"] %></p>
+    <p><%= t(".method_end") %></p>
+    <p><%= t(".method_series") %></p>
+    <%= render "zakat/shared/hijri_note" %>
+    <div class="text-xs"><%= render "zakat/shared/references", references: Zakat::Rulebook.current.references_for_constant("hawl") %></div>
+  <% end %>
+</div>

@@ -2124,6 +2124,214 @@ RSpec.configure do |config|
               liabilities: { '$ref' => '#/components/schemas/Money' }
             }
           },
+          ZakatLine: {
+            type: :object,
+            required: %w[name source category side included decided_by decided_by_type reason approximation],
+            properties: {
+              name: { type: :string },
+              source: { type: :string, enum: %w[automatic manual], description: 'automatic: read from an account; manual: entered for Zakat' },
+              category: { type: :string },
+              side: { type: :string, enum: %w[asset liability] },
+              value: { type: :number, nullable: true, description: 'Value in the profile currency; null when it could not be converted' },
+              counted: { type: :number, nullable: true, description: 'Amount counted as Zakatable or deducted' },
+              included: { type: :boolean },
+              decided_by: { type: :string, description: 'The rulebook rule or constant, member choice or app default that decided the line' },
+              decided_by_type: {
+                type: :string,
+                enum: %w[rulebook_rule rulebook_constant member_choice member_choice_not_covered_by_rulebook app_default_not_a_ruling]
+              },
+              reason: { type: :string },
+              approximation: { type: :boolean }
+            }
+          },
+          ZakatMetalPrice: {
+            type: :object,
+            description: 'Either { missing: true } or the price per gram with its source',
+            properties: {
+              missing: { type: :boolean },
+              per_gram: { type: :number },
+              source: { type: :string, enum: %w[live manual simulation] },
+              provider: { type: :string, nullable: true },
+              date: { type: :string, format: :date, nullable: true }
+            }
+          },
+          ZakatSummary: {
+            type: :object,
+            required: %w[disclaimer currency date methodology rulebook_version rules nisab_basis hawl prices nisab total_assets
+                         total_deductions net_wealth above_nisab rate zakat_due complete assets debts missing_information],
+            properties: {
+              disclaimer: { type: :string, description: 'The figure is an estimate under the member\'s settings; not a fatwa' },
+              currency: { type: :string },
+              date: { type: :string, format: :date },
+              methodology: { type: :string },
+              custom_base: { type: :string, nullable: true },
+              rulebook_version: { type: :integer },
+              rules: {
+                type: :object,
+                additionalProperties: {
+                  type: :object,
+                  properties: {
+                    title: { type: :string, nullable: true },
+                    applied: { type: :string },
+                    held_by: { type: :array, items: { type: :string } },
+                    contemporary: { type: :boolean }
+                  }
+                }
+              },
+              nisab_basis: { type: :string },
+              hawl: {
+                type: :object,
+                properties: {
+                  status: { type: :string, enum: %w[not_started in_progress due] },
+                  start_on: { type: :string, format: :date, nullable: true },
+                  start_hijri: { type: :string, nullable: true },
+                  due_on: { type: :string, format: :date, nullable: true },
+                  due_hijri: { type: :string, nullable: true },
+                  days_left: { type: :integer, nullable: true }
+                }
+              },
+              prices: {
+                type: :object,
+                properties: {
+                  gold: { '$ref' => '#/components/schemas/ZakatMetalPrice' },
+                  silver: { '$ref' => '#/components/schemas/ZakatMetalPrice' }
+                }
+              },
+              nisab: { type: :number, nullable: true, description: 'Null when the Nisab metal has no price' },
+              total_assets: { type: :number },
+              total_deductions: { type: :number },
+              net_wealth: { type: :number },
+              above_nisab: { type: :boolean, nullable: true },
+              rate: { type: :number },
+              zakat_due: { type: :number, nullable: true, description: 'Null when it cannot be computed (for example a missing metal price)' },
+              complete: { type: :boolean },
+              assets: { type: :array, items: { '$ref' => '#/components/schemas/ZakatLine' } },
+              debts: { type: :array, items: { '$ref' => '#/components/schemas/ZakatLine' } },
+              missing_information: {
+                type: :array,
+                items: {
+                  type: :object,
+                  required: %w[message blocking],
+                  properties: { message: { type: :string }, blocking: { type: :boolean } }
+                }
+              }
+            }
+          },
+          ZakatCalculation: {
+            type: :object,
+            required: %w[id hawl_start_on hawl_end_on hijri_label methodology rulebook_version nisab_basis currency
+                         gold_price_per_gram silver_price_per_gram price_source prices_on nisab_amount total_assets
+                         total_deductions net_wealth rate zakat_due paid remaining fully_paid created_at updated_at],
+            properties: {
+              id: { type: :string, format: :uuid },
+              hawl_start_on: { type: :string, format: :date },
+              hawl_end_on: { type: :string, format: :date },
+              hijri_label: { type: :string },
+              methodology: { type: :string, enum: %w[hanafi maliki shafii hanbali custom] },
+              rulebook_version: { type: :integer },
+              nisab_basis: { type: :string, enum: %w[gold silver] },
+              currency: { type: :string },
+              gold_price_per_gram: { type: :string, description: 'Decimal as a string' },
+              silver_price_per_gram: { type: :string },
+              price_source: { type: :string },
+              prices_on: { type: :string, format: :date },
+              nisab_amount: { type: :string },
+              total_assets: { type: :string },
+              total_deductions: { type: :string },
+              net_wealth: { type: :string },
+              rate: { type: :string },
+              zakat_due: { type: :string },
+              paid: { type: :string, description: 'Sum of payments linked to this record' },
+              remaining: { type: :string },
+              fully_paid: { type: :boolean },
+              created_at: { type: :string, format: :'date-time' },
+              updated_at: { type: :string, format: :'date-time' }
+            }
+          },
+          ZakatCalculationDetail: {
+            allOf: [
+              { '$ref' => '#/components/schemas/ZakatCalculation' },
+              {
+                type: :object,
+                required: %w[rules breakdown steps prices],
+                properties: {
+                  rules: { type: :object, additionalProperties: { type: :string }, description: 'Resolved rule options when the record was saved' },
+                  breakdown: { type: :array, items: { type: :object }, description: 'Every line as saved' },
+                  steps: { type: :array, items: { type: :object } },
+                  prices: { type: :object, description: 'Price snapshot: source, provider, pair and date per metal' }
+                }
+              }
+            ]
+          },
+          ZakatCalculationCollection: {
+            type: :object,
+            required: %w[calculations],
+            properties: {
+              calculations: { type: :array, items: { '$ref' => '#/components/schemas/ZakatCalculation' } }
+            }
+          },
+          ZakatPayment: {
+            type: :object,
+            required: %w[id amount currency paid_on created_at updated_at],
+            properties: {
+              id: { type: :string, format: :uuid },
+              calculation_id: { type: :string, format: :uuid, nullable: true },
+              transaction_id: { type: :string, format: :uuid, nullable: true },
+              amount: { type: :string },
+              currency: { type: :string },
+              paid_on: { type: :string, format: :date },
+              beneficiary: { type: :string, nullable: true },
+              beneficiary_category: {
+                type: :string, nullable: true,
+                enum: [ 'poor', 'needy', 'administrators', 'reconciliation_of_hearts', 'freeing_captives', 'debtors', 'cause_of_allah', 'wayfarer', nil ],
+                description: 'One of the eight categories of Zakat recipients (Qur\'an 9:60)'
+              },
+              note: { type: :string, nullable: true },
+              created_at: { type: :string, format: :'date-time' },
+              updated_at: { type: :string, format: :'date-time' }
+            }
+          },
+          ZakatPaymentCollection: {
+            type: :object,
+            required: %w[payments pagination],
+            properties: {
+              payments: { type: :array, items: { '$ref' => '#/components/schemas/ZakatPayment' } },
+              pagination: { '$ref' => '#/components/schemas/Pagination' }
+            }
+          },
+          ZakatManualAsset: {
+            type: :object,
+            required: %w[id name kind liability currency created_at updated_at],
+            properties: {
+              id: { type: :string, format: :uuid },
+              name: { type: :string },
+              kind: {
+                type: :string,
+                enum: %w[cash gold silver stocks investment business_inventory commercial_real_estate receivable other_asset short_term_debt long_term_debt]
+              },
+              liability: { type: :boolean },
+              amount: { type: :string, nullable: true },
+              currency: { type: :string },
+              weight_grams: { type: :string, nullable: true },
+              purity: { type: :string, nullable: true, description: 'Fraction of pure metal, e.g. 0.875 for 21k' },
+              usage: { type: :string, nullable: true, enum: [ 'investment', 'personal_jewelry', 'trade', 'trade_waiting', nil ] },
+              collectability: { type: :string, nullable: true, enum: [ 'expected', 'doubtful', 'dead', nil ] },
+              due_within_year_amount: { type: :string, nullable: true },
+              currently_due_amount: { type: :string, nullable: true },
+              acquired_on: { type: :string, format: :date, nullable: true },
+              valued_on: { type: :string, format: :date, nullable: true },
+              note: { type: :string, nullable: true },
+              created_at: { type: :string, format: :'date-time' },
+              updated_at: { type: :string, format: :'date-time' }
+            }
+          },
+          ZakatManualAssetCollection: {
+            type: :object,
+            required: %w[manual_assets],
+            properties: {
+              manual_assets: { type: :array, items: { '$ref' => '#/components/schemas/ZakatManualAsset' } }
+            }
+          },
           SuccessMessage: {
             type: :object,
             required: %w[message],

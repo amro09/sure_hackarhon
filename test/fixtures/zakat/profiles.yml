@@ -1,0 +1,7 @@
+admin:
+  family: dylan_family
+  user: family_admin
+  currency: USD
+  methodology: hanafi
+  nisab_basis: gold
+  hawl_start_on: <%= Date.new(2026, 2, 18) %>

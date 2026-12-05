@@ -130,3 +130,10 @@ backfill_account_logos:
   active_job: true
   queue: "scheduled"
   description: "Fetches icons for accounts with an institution domain and no logo"
+
+send_zakat_reminders:
+  cron: "0 8 * * *" # daily at 8:00 AM
+  class: "ZakatRemindersJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Emails Zakat reminders (due date, Hawl complete, Nisab, missing information, unpaid) once each, per member preferences"

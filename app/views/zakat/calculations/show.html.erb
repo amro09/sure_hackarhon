@@ -1,0 +1,14 @@
+<% content_for :title, t(".title", hijri: @calculation.hijri_label) %>
+
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <%= render "zakat/shared/header", title: t(".title", hijri: @calculation.hijri_label), subtitle: t(".subtitle") %>
+
+  <div class="flex flex-wrap justify-end gap-2">
+    <%= render DS::Link.new(text: t(".print"), href: print_zakat_calculation_path(@calculation), variant: "secondary", icon: "printer", target: "_blank", data: { turbo: false }) %>
+    <%= render DS::Link.new(text: t(".download_pdf"), href: zakat_calculation_path(@calculation, format: :pdf), variant: "secondary", icon: "file-down", data: { turbo: false }) %>
+    <%= render DS::Button.new(text: t(".delete"), href: zakat_calculation_path(@calculation), method: :delete, variant: "ghost", icon: "trash-2",
+          confirm: CustomConfirm.new(title: t(".delete_confirm_title"), body: t(".delete_confirm_body"), btn_text: t(".delete"), destructive: true)) %>
+  </div>
+
+  <%= render "zakat/calculations/report", calculation: @calculation, previous: @previous %>
+</div>

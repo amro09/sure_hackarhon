@@ -1,0 +1,29 @@
+# Crypto Zakat policy and allowlist (SURE_CRYPTO_ZAKAT_IMPLEMENTATION v1.1).
+#
+# One policy only: crypto_nzf_draft_v1, from the National Zakat Foundation
+# guidance (CR02). It is a DRAFT: nobody has approved it, so approved_by and
+# approved_at stay null and production mode never shows a final crypto
+# obligation. Do not fill them in without a signed review.
+policy:
+  id: crypto_nzf_draft_v1
+  version: 1
+  approval_status: draft
+  approved_by:
+  approved_at:
+  source_ids: [CR02, CR03]
+
+# Coins CR02 names as having a monetary function, keyed by a stable asset id
+# (not a ticker). Anything not listed here is REQUIRES_REVIEW (CZ13).
+currency_like:
+  bitcoin:
+    name: Bitcoin
+    cz_code: CZ01
+    source_ids: [CR02, CR03]
+  litecoin:
+    name: Litecoin
+    cz_code: CZ02
+    source_ids: [CR02]
+
+# A manual unit price older than this many days, or dated after the
+# valuation date, is not used (NEEDS_DATA).
+max_price_age_days: 7

@@ -4,6 +4,12 @@ require "csv"
 class Family::DataExporter
   EXPORT_VERSION = 2
   TRANSACTIONS_CSV_HEADERS = [ "date", "account_name", "amount", "name", "category", "tags", "notes", "currency" ].freeze
+  ZAKAT_EXPORT_ASSOCIATIONS = {
+    "ZakatAccountSetting" => :account_settings,
+    "ZakatManualAsset" => :manual_assets,
+    "ZakatCalculation" => :calculations,
+    "ZakatPayment" => :payments
+  }.freeze
 
   def initialize(family)
     @family = family
@@ -47,6 +53,12 @@ class Family::DataExporter
       # Add all.ndjson
       zipfile.put_next_entry("all.ndjson")
       zipfile.write generate_ndjson
+
+      # Zakat records live in their own file: they are a backup of each
+      # member's Zakat data, and the importer (which rejects unknown types in
+      # all.ndjson) does not restore them.
+      zipfile.put_next_entry("zakat.ndjson")
+      zipfile.write generate_zakat_ndjson
     end
 
     # Rewind and return the StringIO
@@ -55,6 +67,23 @@ class Family::DataExporter
   end
 
   private
+    # One line per Zakat profile and per record under it. The calendar feed
+    # token is a credential, so it is never exported.
+    def generate_zakat_ndjson
+      lines = []
+
+      @family.zakat_profiles.includes(*ZAKAT_EXPORT_ASSOCIATIONS.values).order(:created_at).each do |profile|
+        lines << { type: "ZakatProfile", data: profile.as_json(except: %w[calendar_feed_token]) }.to_json
+        ZAKAT_EXPORT_ASSOCIATIONS.each do |type, association|
+          profile.public_send(association).sort_by(&:created_at).each do |record|
+            lines << { type: type, data: record.as_json }.to_json
+          end
+        end
+      end
+
+      lines.join("\n")
+    end
+
     def generate_version_txt
       <<~TEXT
         export_version: #{EXPORT_VERSION}

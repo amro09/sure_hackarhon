@@ -1,0 +1,34 @@
+<%# locals: (result:) %>
+<% rulebook = Zakat::Rulebook.current %>
+<%= render DS::Section.new(title: t("zakat.calculators.rules.title"), count: rulebook.rule_keys.size) do %>
+  <div class="divide-y divide-primary">
+    <% rulebook.rule_keys.each do |rule_key| %>
+      <% chosen = result.rules[rule_key] %>
+      <div class="p-4 space-y-2">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="text-sm font-medium text-primary"><%= t("zakat.rules.#{rule_key}.title") %></h3>
+          <p class="text-sm text-primary"><%= zakat_rule_option_label(rule_key, chosen) %></p>
+        </div>
+        <p class="text-xs text-secondary"><%= t("zakat.calculators.rules.held_by", holders: zakat_option_holders(rulebook, rule_key, chosen)) %></p>
+        <%= render DS::Disclosure.new(title: t("zakat.calculators.rules.details")) do %>
+          <div class="space-y-2 text-xs text-secondary">
+            <p><%= rulebook.rule(rule_key)["note"] %></p>
+            <ul class="space-y-1">
+              <% rulebook.options_for(rule_key).each do |option| %>
+                <li><%= zakat_rule_option_label(rule_key, option) %>: <%= zakat_option_holders(rulebook, rule_key, option).presence || t("zakat.calculators.rules.no_school") %></li>
+              <% end %>
+            </ul>
+            <%= render "zakat/shared/references", references: rulebook.references_for_rule(rule_key) %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="p-4 space-y-2 text-xs text-secondary">
+      <h3 class="text-sm font-medium text-primary"><%= t("zakat.calculators.rules.constants") %></h3>
+      <% rulebook.constant_keys.each do |constant_key| %>
+        <p><%= rulebook.constant(constant_key)["summary"] %></p>
+        <%= render "zakat/shared/references", references: rulebook.references_for_constant(constant_key) %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

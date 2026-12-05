@@ -1,0 +1,13 @@
+<h1><%= t(".heading") %></h1>
+
+<% @alerts.each do |alert| %>
+  <h2><%= zakat_reminder_text(alert, :title) %></h2>
+  <p><%= zakat_reminder_text(alert, :body) %></p>
+<% end %>
+
+<p style="margin-top: 16px;">
+  <%= link_to t(".cta"), @zakat_url, class: "button" %>
+</p>
+
+<p><%= t(".preferences") %></p>
+<p><%= t("zakat.shared.disclaimer") %></p>

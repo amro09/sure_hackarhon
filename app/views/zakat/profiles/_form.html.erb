@@ -1,0 +1,175 @@
+<%# locals: (profile:) %>
+<% rulebook = profile.rulebook %>
+<% prices = profile.persisted? ? profile.metal_prices : nil %>
+
+<%= styled_form_with model: profile, url: zakat_profile_path, method: (profile.persisted? ? :patch : :post), class: "space-y-6",
+      data: { controller: "zakat-settings" } do |f| %>
+  <% if profile.errors.any? %>
+    <%= render DS::Alert.new(variant: :error, title: t("zakat.profiles.form.errors_title"), message: profile.errors.full_messages.to_sentence) %>
+  <% end %>
+
+  <div class="space-y-2">
+    <%= render DS::Card.new(class: "space-y-4") do %>
+      <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.basics_heading") %></h2>
+      <%= f.select :methodology,
+            rulebook.methodologies.map { |m| [ t("zakat.methodologies.#{m}"), m ] },
+            { label: t("zakat.profiles.form.methodology"), prompt: t("zakat.profiles.form.choose"), required: true,
+              help_text: t("zakat.profiles.form.methodology_help") },
+            { required: true, data: { zakat_settings_target: "methodology", action: "zakat-settings#update" } } %>
+      <%= f.select :nisab_basis,
+            Zakat::NISAB_BASES.map { |basis| [ t("zakat.profiles.form.nisab_basis_option.#{basis}", grams: rulebook.nisab_grams(basis).to_i), basis ] },
+            { label: t("zakat.profiles.form.nisab_basis"), prompt: t("zakat.profiles.form.choose"), required: true,
+              help_text: t("zakat.profiles.form.nisab_basis_help") },
+            { required: true } %>
+      <%= f.select :currency,
+            currency_picker_options_for_family(Current.family, extra: [ profile.currency ].compact).map { |code| [ currency_label(code), code ] },
+            { label: t("zakat.profiles.form.currency"), help_text: t("zakat.profiles.form.currency_help") } %>
+      <%= f.date_field :hawl_start_on, label: t("zakat.profiles.form.hawl_start_on"), help_text: t("zakat.profiles.form.hawl_start_on_help") %>
+      <%= render "zakat/shared/hijri_note" %>
+    <% end %>
+
+    <% if prices %>
+      <p class="px-1 text-xs text-secondary" aria-label="<%= t("zakat.profiles.form.today_prices") %>">
+        <span class="font-medium text-primary"><%= t("zakat.profiles.form.today_prices") %>:</span>
+        <% Zakat::MetalPrices::METALS.each_key.with_index do |metal, index| %>
+          <%= "·" if index.positive? %>
+          <%= t("zakat.metals.#{metal}") %>
+          <% if prices[metal].missing? %>
+            <span class="text-warning"><%= t("zakat.shared.price_source.missing") %></span>
+            (<%= link_to t("zakat.profiles.form.enter_price"), "#zakat_profile_manual_#{metal}_price_per_gram",
+                  class: "text-link underline underline-offset-2", data: { action: "zakat-settings#openAdvanced" } %>)
+          <% else %>
+            <span class="privacy-sensitive tabular-nums"><%= t("zakat.profiles.form.price_per_gram", price: format_money(Money.new(prices[metal].per_gram, profile.currency))) %></span>
+            (<%= zakat_price_source(prices[metal]) %>)
+          <% end %>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+
+  <% if rulebook.user_choice_rule_keys.any? %>
+    <% hidden_rules = rulebook.user_choice_rule_keys.select { |rule_key| rulebook.positioned?(rule_key, profile.methodology) } %>
+    <%= render DS::Card.new(class: "space-y-4", hidden: hidden_rules.size == rulebook.user_choice_rule_keys.size, data: { zakat_settings_target: "rules" }) do %>
+      <div>
+        <h2 class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.user_choice_heading") %></h2>
+        <p class="text-xs text-secondary mt-1"><%= t("zakat.profiles.form.user_choice_help") %></p>
+      </div>
+      <%= f.fields_for :rule_overrides, OpenStruct.new(profile.rule_overrides.to_h) do |rf| %>
+        <% rulebook.user_choice_rule_keys.each do |rule_key| %>
+          <% positioned = zakat_presets_positioned(rulebook, rule_key) %>
+          <% hidden = hidden_rules.include?(rule_key) %>
+          <%= tag.div hidden: hidden, data: { zakat_settings_target: "rule", rule_key: rule_key, positioned_in: positioned.join(" ") } do %>
+            <%= rf.select rule_key,
+                  rulebook.options_for(rule_key).map { |option|
+                    [ "#{zakat_rule_option_label(rule_key, option)} (#{zakat_option_holders(rulebook, rule_key, option)})", option ]
+                  },
+                  { label: t("zakat.rules.#{rule_key}.title"), include_blank: t("zakat.profiles.form.not_chosen"),
+                    help_text: t("zakat.profiles.form.user_choice_held_by",
+                                 holders: positioned.map { |preset| t("zakat.methodologies.#{preset}") }.to_sentence.presence || t("zakat.calculators.rules.no_school")) },
+                  { disabled: hidden } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Disclosure.new(title: t("zakat.profiles.form.advanced_heading"), align: :left, variant: :card,
+        open: zakat_advanced_settings_open?(profile, prices), id: "zakat-advanced-settings",
+        data: { zakat_settings_target: "advanced" }) do |disclosure| %>
+    <% disclosure.with_summary_content do %>
+      <div class="flex items-center gap-2">
+        <%= icon "chevron-right", class: "[details[open]>summary_&]:rotate-90 motion-safe:transition-transform motion-safe:duration-150" %>
+        <span class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.advanced_heading") %></span>
+      </div>
+      <p class="text-xs text-secondary mt-1 ml-7"><%= t("zakat.profiles.form.advanced_help") %></p>
+    <% end %>
+
+    <div class="space-y-6 mt-4">
+      <section class="space-y-4" aria-labelledby="zakat-settings-custom">
+        <div>
+          <h3 id="zakat-settings-custom" class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.custom_heading") %></h3>
+          <p class="text-xs text-secondary mt-1"><%= t("zakat.profiles.form.custom_help") %></p>
+        </div>
+        <%= f.select :custom_base_methodology,
+              rulebook.presets.map { |m| [ t("zakat.methodologies.#{m}"), m ] },
+              { label: t("zakat.profiles.form.custom_base"), include_blank: t("zakat.profiles.form.choose") } %>
+
+        <%= f.fields_for :rule_overrides, OpenStruct.new(profile.rule_overrides.to_h) do |rf| %>
+          <% (rulebook.rule_keys - rulebook.user_choice_rule_keys).each do |rule_key| %>
+            <div>
+              <%= rf.select rule_key,
+                    rulebook.options_for(rule_key).map { |option|
+                      [ "#{zakat_rule_option_label(rule_key, option)} (#{zakat_option_holders(rulebook, rule_key, option)})", option ]
+                    },
+                    { label: t("zakat.rules.#{rule_key}.title"), include_blank: t("zakat.profiles.form.same_as_base") } %>
+            </div>
+          <% end %>
+        <% end %>
+      </section>
+
+      <% noted = rulebook.presets.select { |preset| rulebook.methodology_note(preset) } %>
+      <% if noted.any? %>
+        <section class="space-y-2" aria-labelledby="zakat-settings-notes">
+          <h3 id="zakat-settings-notes" class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.notes_heading") %></h3>
+          <% noted.each do |preset| %>
+            <%= render DS::Disclosure.new(title: t("zakat.profiles.form.methodology_note_heading", methodology: t("zakat.methodologies.#{preset}"))) do %>
+              <div class="space-y-2 text-xs text-secondary">
+                <p><%= rulebook.methodology_note(preset)["summary"] %></p>
+                <%= render "zakat/shared/references", references: rulebook.references_for_methodology(preset) %>
+              </div>
+            <% end %>
+          <% end %>
+        </section>
+      <% end %>
+
+      <section class="space-y-4" aria-labelledby="zakat-settings-prices">
+        <div>
+          <h3 id="zakat-settings-prices" class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.prices_heading") %></h3>
+          <p class="text-xs text-secondary mt-1"><%= t("zakat.profiles.form.prices_help") %></p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <%= f.number_field :manual_gold_price_per_gram, min: 0, step: "0.0001", label: t("zakat.profiles.form.manual_gold", currency: profile.currency) %>
+          <%= f.number_field :manual_silver_price_per_gram, min: 0, step: "0.0001", label: t("zakat.profiles.form.manual_silver", currency: profile.currency) %>
+        </div>
+        <%= f.date_field :manual_prices_on, label: t("zakat.profiles.form.manual_prices_on") %>
+      </section>
+
+      <section class="space-y-4" aria-labelledby="zakat-settings-scholar">
+        <div>
+          <h3 id="zakat-settings-scholar" class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.scholar_heading") %></h3>
+          <p class="text-xs text-secondary mt-1"><%= t("zakat.shared.not_covered") %></p>
+        </div>
+        <%= f.fields_for :scholar_choices, OpenStruct.new(profile.scholar_choices.to_h) do |sf| %>
+          <% Zakat.open_scholar_choices.each do |choice_key, options| %>
+            <%= sf.select choice_key,
+                  options.map { |option| [ t("zakat.scholar_choices.#{choice_key}.options.#{option}"), option ] },
+                  { label: t("zakat.scholar_choices.#{choice_key}.title"), include_blank: t("zakat.profiles.form.not_decided"),
+                    help_text: t("zakat.scholar_choices.#{choice_key}.help") } %>
+          <% end %>
+        <% end %>
+      </section>
+
+      <section class="space-y-4" aria-labelledby="zakat-settings-notifications">
+        <div>
+          <h3 id="zakat-settings-notifications" class="text-sm font-medium text-primary"><%= t("zakat.profiles.form.notifications_heading") %></h3>
+          <p class="text-xs text-secondary mt-1"><%= t("zakat.profiles.form.notifications_help") %></p>
+        </div>
+        <% %i[notify_due notify_nisab_changes notify_missing_info notify_unpaid].each do |field| %>
+          <label for="zakat_profile_<%= field %>" class="flex cursor-pointer items-center justify-between gap-4">
+            <span class="text-sm space-y-1">
+              <span class="block font-medium text-primary"><%= t("zakat.profiles.form.#{field}") %></span>
+              <span class="block text-secondary"><%= t("zakat.profiles.form.#{field}_help") %></span>
+            </span>
+            <%= render DS::Toggle.new(id: "zakat_profile_#{field}", name: "zakat_profile[#{field}]", checked: profile.public_send(field)) %>
+          </label>
+        <% end %>
+        <%= f.number_field :reminder_days_before, min: 0, max: 60, step: 1, label: t("zakat.profiles.form.reminder_days_before"), help_text: t("zakat.profiles.form.reminder_days_before_help") %>
+      </section>
+    </div>
+  <% end %>
+
+  <div class="flex justify-end gap-2">
+    <%= render DS::Link.new(text: t("zakat.profiles.form.cancel"), href: zakat_path, variant: "secondary") %>
+    <%= render DS::Button.new(text: t("zakat.profiles.form.save"), type: :submit) %>
+  </div>
+<% end %>

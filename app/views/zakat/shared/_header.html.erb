@@ -1,0 +1,41 @@
+<%# locals: (title:, subtitle: nil, show_nav: true) %>
+<header class="space-y-4">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-2xl font-semibold text-primary"><%= title %></h1>
+        <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+      </div>
+      <% if subtitle.present? %>
+        <p class="text-sm text-secondary mt-1"><%= subtitle %></p>
+      <% end %>
+    </div>
+    <% if zakat_profile && zakat_assistant_available? %>
+      <%= render DS::Link.new(
+            text: t("zakat.shared.ask_assistant"),
+            icon: "sparkles",
+            variant: "outline",
+            size: "sm",
+            href: new_chat_path(topic: "zakat"),
+            frame: chat_frame,
+            data: { action: "app-layout#openRightSidebar" }
+          ) %>
+    <% end %>
+  </div>
+
+  <% if show_nav && zakat_profile %>
+    <nav aria-label="<%= t("zakat.shared.nav.label") %>" class="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1">
+      <% zakat_sections.each do |section| %>
+        <% active = zakat_section_active?(section[:path]) %>
+        <%= render DS::Link.new(
+          text: t("zakat.shared.nav.#{section[:key]}"),
+          href: section[:path],
+          variant: active ? "secondary" : "ghost",
+          size: "sm",
+          class: "shrink-0",
+          aria: (active ? { current: "page" } : {})
+        ) %>
+      <% end %>
+    </nav>
+  <% end %>
+</header>

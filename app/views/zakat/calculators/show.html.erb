@@ -1,0 +1,11 @@
+<% content_for :title, t(".title") %>
+
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle") %>
+  <%= render "zakat/shared/disclaimer" %>
+  <%= render "zakat/assets/missing", missing: @result.missing %>
+  <%= render "zakat/calculators/steps", result: @result %>
+  <%= render "zakat/calculators/lines", result: @result %>
+  <div id="zakat-rules"><%= render "zakat/calculators/rules", result: @result %></div>
+  <%= render "zakat/calculators/save_record", record: @record %>
+</div>

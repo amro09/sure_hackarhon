@@ -1,0 +1,10 @@
+---
+en:
+  zakat_mailer:
+    reminder:
+      subject:
+        one: "A Zakat reminder from %{product_name}"
+        other: "%{count} Zakat reminders from %{product_name}"
+      heading: Your Zakat reminders
+      cta: Open Zakat
+      preferences: You can choose which reminders you get, and how many days ahead, in Zakat settings.

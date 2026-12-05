@@ -1,0 +1,79 @@
+<%# locals: (lines:, result:, profile:) %>
+<% tones = { eligible: :success, not_due: :neutral, needs_data: :warning, requires_review: :error } %>
+
+<%= render DS::Section.new(title: t("zakat.assets.digital.title"), count: lines.size) do |section| %>
+  <% section.with_aside do %>
+    <%= render DS::Link.new(text: t("zakat.assets.digital.add"), href: new_zakat_crypto_holding_path, variant: "secondary", size: "sm", icon: "plus", frame: :modal) %>
+  <% end %>
+
+  <div class="space-y-3 p-4">
+    <p class="text-sm text-secondary"><%= t("zakat.assets.digital.policy_note", policy: Zakat::CryptoPolicy.policy_id) %></p>
+    <p class="text-xs text-secondary"><%= t("zakat.assets.digital.no_keys") %></p>
+
+    <% if profile.crypto_demo_mode %>
+      <%= render DS::Alert.new(variant: :warning, message: t("zakat.assets.digital.demo_warning")) %>
+    <% else %>
+      <%= render DS::Alert.new(variant: :info, message: t("zakat.assets.digital.production_note")) %>
+    <% end %>
+
+    <%= styled_form_with url: zakat_crypto_mode_path, method: :patch do |f| %>
+      <%= hidden_field_tag :demo, profile.crypto_demo_mode ? "0" : "1" %>
+      <%= render DS::Button.new(
+        text: profile.crypto_demo_mode ? t("zakat.assets.digital.demo_off") : t("zakat.assets.digital.demo_on"),
+        type: :submit, variant: :secondary, size: :sm
+      ) %>
+    <% end %>
+
+    <% if result && result.known_subtotal %>
+      <div class="text-sm text-primary space-y-1">
+        <p><%= t("zakat.statuses.#{result.status}") %></p>
+        <p class="privacy-sensitive"><%= t("zakat.assets.digital.known_subtotal", amount: zakat_money(result.known_subtotal, result.currency)) %></p>
+        <% if result.conditional_estimate %>
+          <p class="privacy-sensitive"><%= t("zakat.assets.digital.conditional_estimate", amount: zakat_money(result.conditional_estimate, result.currency)) %></p>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if lines.empty? %>
+    <p class="text-sm text-secondary p-4"><%= t("zakat.assets.digital.empty") %></p>
+  <% else %>
+    <%= render DS::Table.new(rows: lines, inset: true, label: t("zakat.assets.digital.title")) do |table| %>
+      <% table.with_column(t("zakat.assets.columns.name")) do |line| %>
+        <p class="text-sm text-primary"><%= line.name %></p>
+        <p class="text-xs text-secondary">
+          <%= line.crypto[:cz_code] %> · <%= t("zakat.calculators.lines.sources.#{line.source}") %>
+          <% if line.crypto[:source_ids].present? %> · <%= line.crypto[:source_ids].join(", ") %><% end %>
+        </p>
+      <% end %>
+      <% table.with_column(t("zakat.assets.digital.state")) do |line| %>
+        <%= render DS::Pill.new(label: t("zakat.assets.digital.states.#{line.crypto[:state]}"), tone: tones.fetch(line.crypto[:state], :neutral), marker: false) %>
+        <p class="text-xs text-secondary whitespace-normal mt-1"><%= t("zakat.assets.digital.reasons.#{line.crypto[:reason_key]}") %></p>
+      <% end %>
+      <% table.with_column(t("zakat.assets.columns.value"), numeric: true, class: "privacy-sensitive") do |line| %>
+        <p class="text-sm text-primary"><%= zakat_money(line.value, result.currency) %></p>
+        <% if line.crypto[:unit_price] %>
+          <p class="text-xs text-secondary whitespace-normal">
+            <% decimal = ->(value) { number_with_precision(value, precision: 18, strip_insignificant_zeros: true, delimiter: ",") } %>
+            <%= t("zakat.assets.digital.price", quantity: decimal.call(line.crypto[:quantity]), price: decimal.call(line.crypto[:unit_price]),
+                  currency: line.crypto[:price_currency], date: line.crypto[:priced_on] ? l(line.crypto[:priced_on]) : "—",
+                  source: line.crypto[:price_source].presence || t("zakat.assets.digital.no_source")) %>
+          </p>
+        <% end %>
+      <% end %>
+      <% table.with_column(t("zakat.assets.columns.actions"), align: :right) do |line| %>
+        <% item_id = line.item_key.split(":").last %>
+        <div class="flex justify-end gap-1">
+          <% if line.source == :manual %>
+            <%= render DS::Link.new(text: t("zakat.assets.edit"), href: edit_zakat_crypto_holding_path(item_id), variant: "ghost", size: "sm", frame: :modal,
+                                    aria: { label: t("zakat.assets.edit_named", name: line.name) }) %>
+            <%= render DS::Button.new(text: t("zakat.assets.delete"), href: zakat_crypto_holding_path(item_id), method: :delete, variant: "ghost", size: "sm",
+                                      confirm: CustomConfirm.for_resource_deletion(line.name), aria: { label: t("zakat.assets.delete_named", name: line.name) }) %>
+          <% else %>
+            <%= render DS::Link.new(text: t("zakat.assets.digital.account_settings"), href: edit_zakat_account_setting_path(item_id), variant: "ghost", size: "sm", frame: :modal) %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

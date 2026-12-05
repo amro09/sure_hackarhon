@@ -1,0 +1,106 @@
+<%# locals: (calculation:, previous:) %>
+<% currency = calculation.currency %>
+<% rulebook = Zakat::Rulebook.current %>
+
+<%= render "zakat/shared/disclaimer" %>
+
+<%= render DS::Card.new(class: "space-y-3") do %>
+  <h2 class="text-sm font-medium text-primary"><%= t("zakat.calculations.report.summary") %></h2>
+  <dl class="space-y-2 text-sm">
+    <%= render DS::DetailRow.new(label: t("zakat.calculations.report.hawl"), value: t("zakat.calculations.report.hawl_dates", start_hijri: zakat_hijri(calculation.hawl_start_on), start: format_date(calculation.hawl_start_on, :long), end_hijri: calculation.hijri_label, end: format_date(calculation.hawl_end_on, :long))) %>
+    <%= render DS::DetailRow.new(label: t("zakat.calculations.report.methodology"), value: t("zakat.methodologies.#{calculation.methodology}")) %>
+    <%= render DS::DetailRow.new(label: t("zakat.calculations.report.saved_on"), value: format_date(calculation.created_at.to_date, :long)) %>
+    <%= render DS::DetailRow.new(label: t("zakat.calculations.report.rulebook_version"), value: calculation.rulebook_version.to_s) %>
+    <% [ [ :total_assets, calculation.total_assets ], [ :total_deductions, calculation.total_deductions ], [ :net_wealth, calculation.net_wealth ],
+         [ :nisab, calculation.nisab_amount ], [ :zakat_due, calculation.zakat_due ], [ :paid, calculation.paid_amount ], [ :remaining, calculation.remaining_money.amount ] ].each do |key, amount| %>
+      <%= render DS::DetailRow.new(label: t("zakat.calculations.report.#{key}")) do |row| %>
+        <% row.with_value { tag.span(zakat_money(amount, currency), class: "privacy-sensitive tabular-nums#{' font-medium' if key == :zakat_due}") } %>
+      <% end %>
+    <% end %>
+  </dl>
+<% end %>
+
+<%= render DS::Card.new(class: "space-y-3") do %>
+  <h2 class="text-sm font-medium text-primary"><%= t("zakat.calculators.steps.title") %></h2>
+  <ol class="space-y-2 text-sm list-decimal ps-5">
+    <% calculation.calculation_steps.each do |step| %>
+      <li>
+        <% case step["key"] %>
+        <% when "total_assets", "net", "due" %>
+          <% label = { "total_assets" => t("zakat.calculators.steps.total_assets"), "net" => t("zakat.calculators.steps.net"), "due" => t("zakat.calculators.steps.estimated_due") }[step["key"]] %>
+          <%= label %>: <span class="privacy-sensitive tabular-nums"><%= zakat_money(step["amount"], currency) %></span>
+        <% when "deductions" %>
+          <%= t("zakat.calculators.steps.deductions") %>: <span class="privacy-sensitive tabular-nums"><%= zakat_money(step["amount"], currency) %></span>
+          <span class="text-secondary">(<%= zakat_rule_option_label("debt_deduction", step["value"]) %>)</span>
+        <% when "nisab" %>
+          <%= t("zakat.calculators.steps.nisab.#{step["pool"]}", basis: t("zakat.nisab_bases.#{step["basis"]}")) %>:
+          <span class="privacy-sensitive tabular-nums"><%= zakat_money(step["nisab"], currency) %></span>
+          <span class="text-secondary">(<%= t("zakat.calculations.report.nisab_detail", grams: step["grams"].to_d.to_s("F"), price: zakat_money(step["price_per_gram"], currency)) %>)</span>
+          · <%= step["above"] ? t("zakat.calculators.steps.above") : t("zakat.calculators.steps.below") %>
+        <% when "rate" %>
+          <%= t("zakat.calculators.steps.rate") %>: <%= zakat_percent(step["rate"]) %>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+<% end %>
+
+<%= render "zakat/calculators/lines", result: calculation %>
+
+<%= render DS::Card.new(class: "space-y-3") do %>
+  <h2 class="text-sm font-medium text-primary"><%= t("zakat.calculations.report.prices") %></h2>
+  <ul class="space-y-1 text-sm">
+    <% calculation.saved_prices.each do |metal, snapshot| %>
+      <% price = zakat_saved_price(metal, snapshot) %>
+      <li>
+        <%= t("zakat.metals.#{metal}") %>:
+        <span class="privacy-sensitive"><%= t("zakat.profiles.form.price_per_gram", price: zakat_money(price.per_gram, currency)) %></span>
+        <span class="text-secondary">· <%= zakat_price_source(price) %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%= render DS::Card.new(class: "space-y-3") do %>
+  <h2 class="text-sm font-medium text-primary"><%= t("zakat.calculators.rules.title") %></h2>
+  <% calculation.rules.to_h.each do |rule_key, option| %>
+    <% next unless rulebook.rule?(rule_key) %>
+    <div class="space-y-1 text-sm">
+      <p class="text-primary"><%= t("zakat.rules.#{rule_key}.title") %>: <%= zakat_rule_option_label(rule_key, option) %></p>
+      <p class="text-xs text-secondary"><%= t("zakat.calculators.rules.held_by", holders: zakat_option_holders(rulebook, rule_key, option).presence || t("zakat.calculators.rules.no_school")) %></p>
+      <div class="text-xs"><%= render "zakat/shared/references", references: rulebook.references_for_rule(rule_key) %></div>
+    </div>
+  <% end %>
+<% end %>
+
+<%= render DS::Section.new(title: t("zakat.calculations.report.payments"), count: calculation.payments.size) do %>
+  <% if calculation.payments.any? %>
+    <%= render DS::Table.new(rows: calculation.payments.sort_by(&:paid_on), inset: true, label: t("zakat.calculations.report.payments")) do |table| %>
+      <% table.with_column(t("zakat.payments.index.paid_on")) { |payment| format_date(payment.paid_on) } %>
+      <% table.with_column(t("zakat.payments.index.beneficiary")) { |payment| [ payment.beneficiary.presence, payment.beneficiary_category && t("zakat.beneficiary_categories.#{payment.beneficiary_category}") ].compact.join(" · ").presence || t("zakat.payments.index.not_given") } %>
+      <% table.with_column(t("zakat.payments.index.amount"), numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.amount_money) } %>
+    <% end %>
+  <% else %>
+    <p class="p-4 text-sm text-secondary"><%= t("zakat.calculations.report.no_payments") %></p>
+  <% end %>
+<% end %>
+
+<%= render DS::Card.new(class: "space-y-3") do %>
+  <h2 class="text-sm font-medium text-primary"><%= t("zakat.calculations.report.comparison") %></h2>
+  <% if previous.nil? %>
+    <p class="text-sm text-secondary"><%= t("zakat.calculations.report.no_previous") %></p>
+  <% elsif previous.currency != currency %>
+    <p class="text-sm text-secondary"><%= t("zakat.calculations.report.other_currency", currency: previous.currency) %></p>
+  <% else %>
+    <% rows = %i[total_assets total_deductions net_wealth nisab_amount zakat_due] %>
+    <%= render DS::Table.new(rows: rows, label: t("zakat.calculations.report.comparison")) do |table| %>
+      <% table.with_column(t("zakat.calculations.report.figure")) { |key| t("zakat.calculations.report.#{key == :nisab_amount ? :nisab : key}") } %>
+      <% table.with_column(calculation.hijri_label, numeric: true, class: "privacy-sensitive") { |key| zakat_money(calculation.public_send(key), currency) } %>
+      <% table.with_column(previous.hijri_label, numeric: true, class: "privacy-sensitive") { |key| zakat_money(previous.public_send(key), currency) } %>
+      <% table.with_column(t("zakat.calculations.report.change"), numeric: true, class: "privacy-sensitive") do |key| %>
+        <% change = calculation.public_send(key) - previous.public_send(key) %>
+        <%= "#{'+' if change.positive?}#{zakat_money(change, currency)}" %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

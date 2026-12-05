@@ -22,6 +22,8 @@ class ChatsController < ApplicationController
     # "Dig in with AI" prefills the message so the user can edit it before sending.
     # Same account check as InsightsController, so a hidden insight stays hidden.
     @insight = Current.family.insights.about_shared_accounts.find_by(id: params[:insight_id]) if params[:insight_id]
+    # "Ask the assistant" on the preview-gated Zakat pages prefills a starter question.
+    @message_hint = t("zakat.shared.assistant_prompt") if params[:topic] == "zakat" && Current.user.preview_features_enabled?
   end
 
   def create

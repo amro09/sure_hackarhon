@@ -35,6 +35,10 @@ class Family::FinancialDataReset
     taggings
     merchants
     family_merchant_associations
+    zakat_account_settings
+    zakat_manual_assets
+    zakat_calculations
+    zakat_payments
     provider_items
     syncs
     active_storage_attachments
@@ -107,6 +111,12 @@ class Family::FinancialDataReset
 
     def delete_financial_data!
       scope(:syncs).delete_all
+      # Zakat records are financial data; each member's Zakat settings
+      # (methodology, Nisab basis, reminders) are kept, like other settings.
+      scope(:zakat_payments).delete_all
+      scope(:zakat_calculations).delete_all
+      scope(:zakat_manual_assets).delete_all
+      scope(:zakat_account_settings).delete_all
       delete_active_storage_attachments!
       scope(:transfers).destroy_all
       scope(:rejected_transfers).destroy_all
@@ -236,6 +246,7 @@ class Family::FinancialDataReset
         transaction_scope = Transaction.joins(:entry).where(entries: { account_id: account_ids })
         transaction_ids = transaction_scope.select(:id)
         tag_scope = Tag.where(family_id: family.id)
+        zakat_profile_ids = Zakat::Profile.where(family_id: family.id).select(:id)
 
         {
           account_statements: AccountStatement.where(family_id: family.id),
@@ -271,6 +282,10 @@ class Family::FinancialDataReset
           taggings: Tagging.where(tag_id: tag_scope.select(:id)),
           merchants: FamilyMerchant.where(family_id: family.id),
           family_merchant_associations: FamilyMerchantAssociation.where(family_id: family.id),
+          zakat_account_settings: Zakat::AccountSetting.where(profile_id: zakat_profile_ids),
+          zakat_manual_assets: Zakat::ManualAsset.where(profile_id: zakat_profile_ids),
+          zakat_calculations: Zakat::Calculation.where(profile_id: zakat_profile_ids),
+          zakat_payments: Zakat::Payment.where(profile_id: zakat_profile_ids),
           syncs: Sync.for_family(family)
         }
       end

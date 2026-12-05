@@ -1,0 +1,21 @@
+<%# locals: (has_profile:) %>
+<%# The mobile route into Zakat: its nav entry is desktop-only. No figures
+    here, only the way in. %>
+<%= render DS::Card.new do %>
+  <div class="flex items-center gap-2 mb-3">
+    <span class="w-7 h-7 rounded-lg bg-surface-inset text-secondary flex items-center justify-center shrink-0">
+      <%= icon("hand-coins", size: "sm") %>
+    </span>
+    <h2 class="text-sm font-medium text-primary"><%= t(".title") %></h2>
+  </div>
+  <p class="text-sm text-secondary mb-4"><%= has_profile ? t(".body_ready") : t(".body_setup") %></p>
+  <div class="mt-auto">
+    <%= render DS::Link.new(
+      text: has_profile ? t(".open") : t(".setup"),
+      href: has_profile ? zakat_path : new_zakat_profile_path,
+      variant: "secondary",
+      icon: "arrow-right",
+      icon_position: :right
+    ) %>
+  </div>
+<% end %>

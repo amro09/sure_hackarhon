@@ -1,0 +1,16 @@
+<%# locals: (record:) %>
+<% hawl = record.dashboard.hawl %>
+<%= render DS::Card.new(class: "space-y-2") do %>
+  <h2 class="text-sm font-medium text-primary"><%= t("zakat.calculations.save.title") %></h2>
+  <% if record.saveable? %>
+    <p class="text-sm text-secondary"><%= t("zakat.calculations.save.ready", hijri: hawl.end_hijri.to_s, date: format_date(hawl.end_on, :long)) %></p>
+    <%= render DS::Button.new(text: t("zakat.calculations.save.button"), href: zakat_calculations_path, method: :post, icon: "save",
+          confirm: CustomConfirm.new(title: t("zakat.calculations.save.confirm_title"), body: t("zakat.calculations.save.confirm_body"), btn_text: t("zakat.calculations.save.button"))) %>
+  <% else %>
+    <ul class="text-sm text-secondary list-disc ps-5 space-y-1">
+      <% record.blockers.each do |blocker| %>
+        <li><%= t("zakat.calculations.blockers.#{blocker}", hijri: hawl.end_hijri&.to_s, date: hawl.end_on && format_date(hawl.end_on, :long)) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

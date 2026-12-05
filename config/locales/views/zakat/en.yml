@@ -1,0 +1,1044 @@
+---
+en:
+  zakat:
+    methodologies:
+      palestine: Palestinian Dar al-Ifta
+      hanafi: Hanafi
+      maliki: Maliki
+      shafii: Shafi'i
+      hanbali: Hanbali
+      custom: Custom
+      custom_based_on: Custom (based on %{base})
+    nisab_bases:
+      gold: gold
+      silver: silver
+    rules:
+      contemporary: contemporary opinion
+      not_chosen: Not chosen yet
+      your_choice_needed: No position under your methodology; your choice is needed
+      nisab_continuity:
+        title: Wealth staying at or above Nisab during the Hawl
+        options:
+          continuous: For the whole Hawl (a dip below Nisab restarts it)
+          start_and_end: Only at the Hawl's start and end
+      restricted_funds:
+        title: Retirement funds and withheld entitlements
+        options:
+          on_receipt: No Zakat until received
+          annual_accessible_value: Zakat every year on the value you could withdraw
+      receivables:
+        title: Money owed to you by someone who will repay
+        options:
+          zakatable_annually: Zakatable every year
+          on_receipt: Zakat for one year once it is received
+      jewelry_personal_use:
+        title: Gold and silver jewellery worn for personal use
+        options:
+          zakatable: Zakatable
+          exempt: Exempt
+      debt_deduction:
+        title: Deducting your debts
+        options:
+          full: Deduct all debts
+          currently_due: Deduct only what is already due and unpaid
+          due_within_year: Deduct only what falls due within the coming year
+          none: Do not deduct debts
+      combine_for_nisab:
+        title: Combining gold, silver and money to reach Nisab
+        options:
+          "true": Combine them
+          "false": Test gold and silver separately
+      acquired_during_hawl:
+        title: Money acquired during the Hawl (salary, gift, inheritance)
+        options:
+          join_hawl: Joins the existing Hawl
+          separate_hawl: Starts its own Hawl
+      trade_goods_waiting:
+        title: Trade goods held while waiting for a better price
+        options:
+          annual: Valued every year
+          on_sale: Zakat paid once, after selling
+    metals:
+      gold: Gold
+      silver: Silver
+    scholar_choices:
+      minor_accounts:
+        title: Accounts held for a child (529, UTMA, UGMA, RESP and similar)
+        help: Whether wealth held for a minor counts in your Zakat.
+        options:
+          exclude: Leave them out
+          include: Count my share
+      receivables_expected:
+        title: Money owed to you that you expect to be repaid
+        help: How Zakat applies to money owed to you differs in detail between the schools.
+        options:
+          include: Count it every year
+          exclude: Leave it out until it is repaid
+      trade_goods_valuation:
+        title: Nisab for trade goods and money when gold and silver are tested separately
+        help: Used only when your methodology tests gold and silver separately. Leave it empty to use your Nisab basis.
+        options:
+          gold: Gold Nisab
+          silver: Silver Nisab
+      advance_payments:
+        title: Zakat you pay before your Hawl ends
+        help: Payments you record before saving the yearly record for your current Hawl, with no record chosen.
+        options:
+          separate: Keep them separate from the yearly record
+          count_toward_hawl: Count them toward the current Hawl's Zakat when you save its yearly record
+      nisab_during_hawl:
+        title: Must your wealth stay above Nisab for the whole Hawl?
+        help: Only used to warn you on the Hawl page when your balances dipped below Nisab during the Hawl.
+        options:
+          start_and_end: Only at its start and end
+          whole_hawl: For the whole Hawl
+      receivables_doubtful:
+        title: Money owed to you that may not be repaid
+        help: How Zakat applies to money owed to you differs in detail between the schools.
+        options:
+          exclude: Leave it out until it is repaid
+          include: Count it every year
+    categories:
+      cash: Cash and bank
+      restricted: Restricted account
+      gold_investment: Gold investment
+      retirement: Retirement account
+      minor_account: Account held for a child
+      stocks: Shares and funds
+      crypto: Crypto
+      crypto_bitcoin: "Crypto: Bitcoin (draft policy)"
+      crypto_litecoin: "Crypto: Litecoin (draft policy)"
+      personal_property: Home
+      business_property: Commercial or investment property
+      property: Property (not classified)
+      vehicle: Vehicle
+      other_account_asset: Other asset
+      short_term_debt: Short-term debt
+      long_term_debt: Long-term debt
+      gold: Gold
+      silver: Silver
+      investment: Investment
+      business_inventory: Business stock
+      commercial_real_estate: Commercial real estate
+      receivable: Money owed to you
+      other_asset: Other asset
+    treatments:
+      auto: Automatic
+      include: Include
+      exclude: Exclude
+    intents:
+      personal_use: Personal use
+      trade: For sale (active trade)
+      trade_waiting: For sale, waiting for a better price
+      rental: Rented out
+      investment: Held as an investment
+    missing:
+      title:
+        one: 1 thing needs your input
+        other: "%{count} things need your input"
+      list_label: Missing information
+      keys:
+        conversion: "%{name}: no exchange rate to your Zakat currency yet."
+        classification: "%{name}: say what it is held for (personal use, trade, rental or investment)."
+        confirm_restricted: "%{name}: your methodology has no position on retirement funds; choose one in Settings, or Include or Exclude this account."
+        scholar_choice: "%{name}: choose in Settings whether accounts held for a child count."
+        collectability: "%{name}: say whether you expect it to be repaid."
+        receivable_choice: "%{name}: choose in Settings how money owed to you counts."
+        purity: "%{name}: purity not given, counted as pure (24k) metal."
+        due_within_year: "%{name}: enter how much falls due within the coming year."
+        currently_due: "%{name}: confirm how much is already due and unpaid now."
+        price: "%{name}: today's price is missing; enter your own price per gram in Settings."
+        inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
+    assets:
+      digital:
+        title: Digital assets
+        add: Add holding
+        empty: No digital assets. Crypto accounts in Sure and holdings you add appear here, once each.
+        policy_note: >-
+          Estimates follow one draft policy, %{policy}, based on the National
+          Zakat Foundation guidance (CR02). It is not approved and it is not a
+          ruling on whether any asset may be held or traded.
+        no_keys: Sure never asks for private keys, seed phrases or passwords.
+        production_note: >-
+          Digital assets never produce a final Zakat amount here: each one is
+          listed for review, and your total is not final while one is open.
+        demo_warning: >-
+          Contemporary estimate (NZF draft, not approved) is on. Crypto figures
+          are a conditional estimate under a draft policy; not a ruling on
+          permissibility. They combine NZF's classification with your own
+          Nisab basis, Hawl and debt rules; NZF itself uses 612.36 g of silver
+          for mixed wealth, so this combination is not NZF's method.
+        demo_on: Turn on contemporary estimate (NZF draft, not approved)
+        demo_off: Turn off contemporary estimate
+        known_subtotal: "Known subtotal: %{amount}"
+        conditional_estimate: "Conditional estimate: %{amount} (not final)"
+        state: State
+        price: "%{quantity} × %{price} %{currency} on %{date} (%{source})"
+        no_source: no source given
+        account_settings: Settings
+        states:
+          eligible: Conditional estimate
+          not_due: Not counted
+          needs_data: Needs data
+          requires_review: Requires review
+        reasons:
+          policy_currency_like: Currency-like coin under the draft policy (CR02).
+          policy_not_approved: The draft policy is not approved; no final amount.
+          account_asset_unknown: Sure does not know which coin this account holds. Add its coins as holdings and exclude the account in its settings.
+          not_on_allowlist: Not on the policy's list of currency-like coins.
+          class_resale_token: Token for resale; needs an approved trade-goods rule (CZ03).
+          class_stablecoin: Stablecoin; backing and redemption are not checked, and no 1:1 peg is assumed (CZ04).
+          class_utility: Utility token; not exempt automatically (CZ05).
+          class_security: Security or asset-backed token; needs its rights reviewed (CZ06).
+          class_nft: NFT; no general rule (CZ07).
+          class_unknown: Unknown asset class (CZ13).
+          holding_staked: Staked; principal and rewards need separating (CZ08).
+          holding_lent: Lent or in a yield product (CZ11).
+          holding_collateral: Pledged as collateral (CZ11).
+          holding_derivative: A derivative is not spot ownership (CZ12).
+          holding_other: Unsupported holding type (CZ13).
+          access_locked: Locked; not exempt automatically (CZ10).
+          access_lost: Lost or stolen; not exempt automatically (CZ10).
+          access_frozen: Frozen or exchange insolvent; not exempt automatically (CZ10).
+          access_unknown: Access not confirmed.
+          quantity_missing: Quantity missing.
+          quantity_zero: Nothing held (sold or zero).
+          share_unconfirmed: Your ownership is not confirmed.
+          hawl_unknown: Acquisition date unknown, so the Hawl is unknown.
+          acquired_after_date: Acquired after the valuation date.
+          price_missing: No price for the valuation date.
+          price_after_date: The price is dated after the valuation date; a later price is never used.
+          price_stale: The price is more than 7 days older than the valuation date.
+          no_rate: No exchange rate for the price currency on that date.
+      index:
+        title: Assets
+        subtitle: Your share of every account you can see, and the wealth you add by hand.
+        empty:
+          title: Nothing to count yet
+          description: Add an account, or add wealth by hand, to start your Zakat estimate.
+          add_account: Add an account
+        owned:
+          title: Your accounts
+          aside: Counted automatically from your balances
+        shared:
+          title: Shared with you
+          aside: Counted at 0% until you claim your share
+        manual_assets: Wealth you added
+        add_asset: Add wealth
+      columns:
+        name: Name
+        share: Your share
+        value: Value of your share
+        treatment: Treatment
+        actions: Actions
+      edit: Edit
+      edit_named: Edit Zakat settings for %{name}
+      unconvertible: No %{currency} rate yet
+      by_weight: "%{grams} g, valued at today's price"
+      delete: Delete
+      delete_named: Delete %{name}
+      debts:
+        title: Debts
+        add: Add a debt
+        rule: "Your settings: %{rule} (%{holders})."
+        change_rule: Change in Settings
+        automatic: From your accounts
+        manual: Added by you
+        due_within_year: Due this year
+        currently_due: Due now
+        suggestion: "Suggestion: %{amount} (%{source})"
+        unknown: Unknown
+        all_of_it: All of it
+        deducted: Deducted
+      manual:
+        empty: Nothing added yet.
+    account_settings:
+      edit:
+        title: Zakat settings for %{name}
+        share: Your share (%)
+        share_help_owner: Leave empty to count everything other members have not claimed (they claim %{claimed}).
+        share_help_shared: Leave empty to count nothing. Other members claim %{claimed}.
+        treatment: Treatment
+        treatment_help: Automatic follows your methodology; Include or Exclude overrides it for this account.
+        intent: Held for
+        intent_blank: Not classified yet
+        intent_help: What the asset is for decides how it counts.
+        due_within_year: Due within the coming year (%{currency})
+        due_within_year_help: Leave empty to use twelve scheduled payments, when the loan has a schedule.
+        currently_due: Already due and unpaid now (%{currency})
+        currently_due_help: >-
+          Used when your settings deduct only debts already due. Enter what is
+          due and unpaid at the end of your Hawl; future instalments and
+          interest are not deducted. Leave empty if you don't know: it is then
+          listed as missing information, never taken as zero.
+        currently_due_suggestion: "Suggestion, not applied until you enter it (%{source}):"
+        currently_due_sources:
+          loan_instalment: the loan's current instalment
+          card_statement: the card's balance at its last statement
+          card_balance: the card's current balance
+        cancel: Cancel
+        save: Save
+      update:
+        updated: Zakat settings for %{name} saved.
+    rule_sources:
+      rule: "Rulebook: %{title}"
+      constant: "Rulebook: %{title}"
+      user_choice: Your choice
+      scholar_choice: Your choice, on a question the rulebook does not cover
+      app_default: App default, not a ruling; you can change it
+      crypto_policy: "Draft crypto policy %{policy} (not approved)"
+    constants:
+      gold_nisab_grams: Nisab of gold
+      silver_nisab_grams: Nisab of silver
+      rate: Rate
+      hawl: Hawl
+    reasons:
+      crypto_conditional_estimate: Conditional estimate under a draft policy; not a ruling on permissibility.
+      crypto_requires_review: Not counted; needs review before any amount can be final.
+      crypto_needs_data: Not counted; information is missing.
+      crypto_not_due: Not counted; nothing to count.
+      included_by_you: Counted, you chose to include it.
+      no_price: Not counted yet, today's metal price is missing.
+      cash: Counted in full as money.
+      cash_join_hawl: Counted in full; money acquired during the Hawl joins it under your settings.
+      cash_join_hawl_palestine: >-
+        Counted in full; money acquired during the Hawl joins it under your
+        settings. Part of this money is younger than one year; paying it now
+        counts as advance payment, which is permitted when there is a need.
+      cash_no_history: Counted in full; there is no balance history to find money acquired during the Hawl.
+      cash_separate_hawl: Only the lowest balance since %{date} is counted; money that arrived later starts its own Hawl under your settings. This is an approximation from your daily balances.
+      acquired_separate_hawl: Not counted this year; it was acquired on %{date}, during the Hawl, and starts its own Hawl under your settings.
+      metal: Counted at its value as gold or silver held as wealth.
+      metal_by_weight: Counted from its weight, purity and today's price.
+      jewelry_exempt: Not counted, jewellery worn for personal use is exempt under your settings.
+      jewelry_zakatable: Counted, jewellery worn for personal use is Zakatable under your settings.
+      gold_investment: Counted as gold, at its market value.
+      market_value: Counted at market value. The rulebook has no rule on shares, funds or crypto; exclude it if your scholar advises.
+      trade_goods: Counted at its value as trade goods, valued every year.
+      trade_waiting_on_sale: Not counted this year; under your settings goods held for a better price pay once, after they are sold.
+      trade_waiting_annual: Counted; under your settings trade goods are valued every year.
+      held_investment_not_covered: Not counted. Property held as an investment is not covered by the rulebook; if your scholar says it counts, add its value as an Investment entry.
+      receivable_included: Counted, as you chose for money owed to you.
+      receivable_excluded: Not counted until repaid, as you chose for money owed to you.
+      receivable_annual: Counted every year at face value; the debtor is expected to repay under your settings.
+      receivable_on_receipt: Not counted now; Zakat for one year when it is collected, under your settings.
+      receivable_doubtful: Not counted; Zakat on receipt. How past years are treated is not covered by the rulebook; decide with your scholar.
+      receivable_dead: Not counted; a debt that will not be repaid carries no Zakat.
+      restricted_on_receipt: Excluded until received; under your settings there is no Zakat on money not under your control.
+      restricted_accessible_value: Counted every year at its value, under your choice for retirement funds; if less is accessible, set your share or exclude it.
+      awaiting_your_choice: Not counted until you answer this question in Settings.
+      minor_included: Counted, as you chose for accounts held for a child.
+      minor_excluded: Not counted, as you chose for accounts held for a child.
+      needs_confirmation: Not counted until you choose Include or Exclude for this retirement or restricted account.
+      personal_use: Not counted, held for personal use. App default; set it to Include if your scholar advises.
+      rental_investment_choice: Not counted until you choose Include or Exclude; rental and investment property is not covered by the rulebook.
+      not_classified: Not counted until you say what it is held for.
+      not_your_share: Not counted, you have not claimed a share of this account.
+      excluded_by_you: Not counted, you chose to exclude it.
+      no_rate: Not counted, there is no exchange rate to your Zakat currency yet.
+      debt_not_deducted: Not deducted, your settings do not deduct debts.
+      debt_deducted_in_full: Deducted in full, your settings deduct all debts.
+      debt_short_term: Deducted in full as a short-term debt.
+      debt_due_unknown: Not deducted, the amount due this year is unknown.
+      debt_due_from_schedule: The amount due this year, estimated from twelve scheduled payments.
+      debt_due_from_you: The amount due this year, as you entered it.
+      debt_currently_due: Only what is already due and unpaid, as you confirmed it. Future instalments and interest are not deducted.
+      debt_currently_due_unknown: Not deducted until you confirm how much is already due and unpaid.
+    calculators:
+      show:
+        title: Zakat calculation
+        subtitle: Every line, what decided it, and the steps to the amount due.
+      steps:
+        title: Steps
+        as_of: As of %{date}
+        estimated_due: Estimated Zakat
+        due_unknown: The amount cannot be estimated until the missing information is provided.
+        incomplete: Some wealth is not counted yet; see the list above.
+        total_assets: Zakatable assets
+        deductions: Debts deducted
+        net: Net Zakatable wealth
+        nisab:
+          combined: Nisab (%{basis})
+          money: Nisab for money and trade goods (%{basis})
+          gold: Nisab for gold
+          silver: Nisab for silver
+        nisab_detail: "%{grams} g · %{source}"
+        pool_net: "Net in this group: %{amount}"
+        nisab_unknown: Nisab unknown
+        above: At or above Nisab
+        below: Below Nisab, nothing due
+        rate: Rate
+      lines:
+        assets: Assets
+        debts: Debts
+        value: Value
+        counted_assets: Counted
+        counted_debts: Deducted
+        why: Why
+        approximation: approximation
+        deferred:
+          not_yet_due: "%{amount} is younger than one year: not yet due (approximation)."
+          advance_payment: "%{amount} is younger than one year: it may be paid early (advance payment) (approximation)."
+          advance_included: "%{amount} of it is younger than one year; paying it now counts as advance payment, which is permitted when there is a need (approximation)."
+        sources:
+          automatic: From your accounts
+          manual: Added by you
+          simulation: Hypothetical
+      rules:
+        title: Your rules and their references
+        held_by: "Held by: %{holders}"
+        details: Positions and references
+        no_school: no school (contemporary opinion)
+        constants: Fixed values
+    calculations:
+      save:
+        title: Yearly record
+        ready: Your Hawl ended on %{hijri} (%{date}). Save this calculation as its yearly record; it is kept as it is today, and your next Hawl starts from that date.
+        button: Save yearly record
+        confirm_title: Save this yearly record?
+        confirm_body: The record keeps today's figures, prices and rules. Later changes to your accounts or settings do not alter it.
+      blockers:
+        hawl_not_started: Set the date your Hawl started in Settings before saving a yearly record.
+        hawl_not_complete: "You can save the yearly record when your Hawl ends on %{hijri} (%{date})."
+        prices_missing: Both the gold and the silver price are needed to save a record; enter your own prices in Settings.
+        missing_information: Answer the missing information above before saving a record.
+      csv:
+        hawl_start_on: Hawl start
+        hawl_end_on: Hawl end
+        hijri_label: Hijri date
+        methodology: Methodology
+        nisab_basis: Nisab basis
+        currency: Currency
+        gold_price_per_gram: Gold price per gram
+        silver_price_per_gram: Silver price per gram
+        price_source: Price source
+        prices_on: Prices date
+        nisab_amount: Nisab
+        total_assets: Zakatable assets
+        total_deductions: Debts deducted
+        net_wealth: Net Zakatable wealth
+        rate: Rate
+        zakat_due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        rulebook_version: Rulebook version
+      price_sources:
+        live: Live
+        manual: Your own price
+        mixed: Live and your own
+      index:
+        title: History
+        subtitle: Your saved yearly records, one per Hawl.
+        export_csv: Export CSV
+        records: Yearly records
+        hawl: Hawl
+        methodology: Methodology
+        net_wealth: Net Zakatable wealth
+        zakat_due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        empty_title: No yearly records yet
+        empty_body: When your Hawl ends, save its calculation from the Calculation page to keep it here.
+        open_calculation: Open the calculation
+      show:
+        title: "Zakat report: Hawl ending %{hijri}"
+        subtitle: The yearly record as it was saved.
+        print: Print
+        download_pdf: Download PDF
+        delete: Delete record
+        delete_confirm_title: Delete this yearly record?
+        delete_confirm_body: Its payments are kept but no longer linked to it, and your current Hawl will start again from the record before it, or from your settings.
+      create:
+        created: Yearly record saved. Your next Hawl has started.
+        already_saved: A yearly record for this Hawl is already saved.
+      destroy:
+        destroyed: Yearly record deleted.
+      report:
+        summary: Summary
+        hawl: Hawl
+        hawl_dates: "%{start_hijri} (%{start}) to %{end_hijri} (%{end})"
+        methodology: Methodology
+        saved_on: Saved on
+        rulebook_version: Rulebook version
+        total_assets: Zakatable assets
+        total_deductions: Debts deducted
+        net_wealth: Net Zakatable wealth
+        nisab: Nisab
+        zakat_due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        nisab_detail: "%{grams} g at %{price} per gram"
+        prices: Prices and their source
+        payments: Payments
+        no_payments: No payments recorded for this year.
+        comparison: Compared with the previous year
+        no_previous: There is no earlier yearly record to compare with.
+        other_currency: The previous record is in %{currency}, so the figures are not compared.
+        figure: Figure
+        change: Change
+        pdf_characters_replaced: Some characters cannot be shown in this PDF and appear as "?". The print view shows them all.
+    simulations:
+      crypto_source: Hypothetical purchase in the simulator
+      show:
+        crypto_price_percent: Change in crypto prices (%)
+        crypto_price_percent_help: Applies to every digital asset holding. It counts only where crypto counts (demo mode); a draft policy, not a ruling.
+        title: What if
+        subtitle: Try other values, prices and wealth, and compare the four schools on the same inputs.
+        nothing_saved: This is a simulation. Nothing you enter here is saved or changes your records.
+        errors_title: Some values were left out
+        errors:
+          item_value: a value that is not a positive number
+          price: a price that is not above zero
+          extra: an amount that is not a positive number
+          kind: an unknown kind of wealth
+          crypto_price_percent: a crypto price change outside -100% to 1,000%
+        results_title: Your methodology, real and simulated
+        figure: Figure
+        real: Real
+        simulated: Simulated
+        change: Change
+        figures:
+          total_assets: Zakatable assets
+          total_deductions: Debts deducted
+          net_wealth: Net Zakatable wealth
+          nisab: Nisab
+          zakat_due: Zakat due
+        incomplete: Some information is still missing, so the simulated figures may be incomplete.
+        schools_title: The four schools on the same inputs
+        school: School
+        change_vs_real: Change versus your real figure
+        schools_note: >-
+          Each school's positions come from the rulebook. Your Nisab basis and
+          your answers to questions the rulebook does not cover stay the same
+          in every column.
+        prices_title: Metal prices
+        price_label: "%{metal} price per gram (%{currency})"
+        items_title: Your wealth and debts
+        items_help: Leave a value empty to keep the real one.
+        name: Name
+        current_value: Real value
+        what_if_value: What-if value
+        what_if_for: What-if value for %{name}
+        no_items: Nothing to change yet. Add accounts or wealth to see them here.
+        extras_title: Hypothetical wealth and debts
+        extras_help: Amounts in %{currency}. "Due within the year" applies only to long-term debts.
+        extra_legend: Hypothetical item %{number}
+        extra_name: Name
+        extra_kind: Kind
+        extra_amount: Amount
+        extra_due: Due within the year
+        reset: Reset
+        run: Run simulation
+    beneficiary_categories:
+      poor: The poor (al-fuqara)
+      needy: The needy (al-masakin)
+      administrators: Those who administer Zakat
+      reconciliation_of_hearts: Those whose hearts are to be reconciled
+      freeing_captives: Freeing captives
+      debtors: Those in debt
+      cause_of_allah: In the cause of Allah
+      wayfarer: The stranded traveller
+    payments:
+      index:
+        title: Payments
+        subtitle: Record the Zakat you have paid. The app moves no money.
+        record_payment: Record a payment
+        records_title: Yearly records
+        record_label: Hawl ending %{hijri}
+        no_records: When your Hawl is complete, save your yearly record from the Calculation page. Its Zakat due, paid and remaining show here.
+        due: Zakat due
+        paid: Paid
+        remaining: Remaining
+        pay_this: Record a payment for this year
+        statuses:
+          paid: Paid
+          partly_paid: Partly paid
+          unpaid: Unpaid
+        advance_title: Paid since your current Hawl began, not linked to a yearly record
+        advance_undecided: You have not chosen how payments made before your Hawl ends count.
+        advance_settings: Choose in Settings
+        payments_title: All payments
+        paid_on: Date paid
+        amount: Amount
+        beneficiary: Recipient
+        not_given: Not given
+        record: Yearly record
+        not_linked: Not linked
+        transaction: Transaction
+        no_transaction: None
+        actions: Actions
+        delete: Delete payment
+        payment_name: the payment of %{date}
+        empty_title: No payments recorded yet
+        empty_body: Record a payment when you pay Zakat, optionally from a transaction in your accounts.
+      new:
+        title: Record a payment
+      create:
+        created: Payment recorded.
+      destroy:
+        destroyed: Payment deleted.
+      form:
+        record_only: This records a payment you made. It does not send money.
+        calculation: Yearly record
+        calculation_help: The yearly record this payment settles, if any.
+        record_option: "Hawl ending %{hijri} (%{date})"
+        no_record: Not linked to a yearly record
+        transaction: From a transaction
+        transaction_help: Optional. Transactions in a Gifts & donations category are listed first. The amount and date you leave empty are taken from it.
+        transaction_option: "%{date} · %{name} · %{amount}"
+        no_transaction: No transaction
+        amount: Amount
+        amount_help: Must be in the yearly record's currency when you link one.
+        paid_on: Date paid
+        paid_on_help: Taken from the transaction when left empty.
+        beneficiary: Recipient
+        beneficiary_help: Optional. A person, a charity or a fund.
+        beneficiary_category: Recipient category
+        beneficiary_category_help: The eight categories named in Qur'an 9:60.
+        not_set: Not set
+        note: Note
+        save: Record payment
+    reminders:
+      due_soon:
+        title: Your Zakat falls due soon
+        body:
+          one: Your Hawl ends on %{hijri} (%{date}), tomorrow. Check your estimate and fill in anything missing.
+          other: Your Hawl ends on %{hijri} (%{date}), in %{count} days. Check your estimate and fill in anything missing.
+      hawl_complete:
+        title: Your Hawl is complete
+        body: Your Hawl ended on %{hijri} (%{date}). Review your calculation and save it as your yearly record.
+      nisab_reached:
+        title: Your wealth has reached Nisab
+        body: On %{date} your Zakatable wealth was at or above Nisab. If your Hawl has not started yet, set its start date in Settings.
+      nisab_fell:
+        title: Your wealth fell below Nisab
+        body: >-
+          On %{date} your Zakatable wealth was below Nisab. Whether this affects
+          your Hawl is not covered by the rulebook; decide with your scholar.
+      missing_info:
+        title:
+          one: Your Zakat estimate needs 1 answer from you
+          other: Your Zakat estimate needs %{count} answers from you
+        body: Some of your wealth cannot be counted until you say what it is. Open your Zakat assets to fill it in.
+      unpaid:
+        title: Zakat still to pay
+        body: Your Zakat for the Hawl that ended on %{hijri} (%{date}) is not fully paid yet. Record what you have paid in Sure.
+    statuses:
+      missing_information: Missing information; the amount is not final.
+      below_nisab: Below Nisab; nothing is due.
+      hawl_not_completed: Hawl not completed; nothing is due yet.
+      due: Nisab and Hawl are met under your settings.
+      requires_review: Requires review; a digital asset has no approved rule, so there is no final amount.
+      partial_estimate: Partial estimate; some digital assets are unresolved, so there is no final amount.
+    continuity:
+      broken_title: Your Hawl did not stay at or above Nisab
+      restarted: >-
+        Your counted wealth fell below that day's Nisab on %{broken}. Under
+        your settings (%{rule}) the Hawl starts again on %{start} and is
+        complete on %{hijri} (%{ends}).
+      still_below: >-
+        Your counted wealth fell below that day's Nisab on %{broken} and has
+        not reached it again. Under your settings (%{rule}) no Hawl is running.
+      projection: "What would be due if the Hawl were complete (a projection, not owed yet):"
+      held: "Checked day by day under your settings (%{rule}) up to %{through}: your Hawl is unbroken."
+      checked: "Checked day by day under your settings (%{rule}) up to %{through}."
+      estimated: >-
+        Your balances start on %{date}; days before it are unknown, so the
+        start of your Hawl is estimated.
+      unknown_history: An account you count has no balance history, so the Hawl could not be checked day by day.
+      approximation: >-
+        Some days have no stored metal price; today's price stands in for
+        them, so the daily Nisab is an approximation.
+      manual_included: Wealth you added by hand is counted at today's value from the date you acquired it (it has no history).
+    hawls:
+      statuses:
+        not_started: Not started
+        in_progress: In progress
+        due: Due now
+      chart:
+        wealth: Zakatable money in your accounts
+        nisab: Today's Nisab
+      show:
+        title: Hawl
+        subtitle: Your Zakat year, in the Hijri and Gregorian calendars.
+        dates: Hawl dates
+        status: Status
+        progress: "%{percent}% of the Hawl has passed"
+        days_left:
+          zero: The Hawl is complete
+          one: 1 day left
+          other: "%{count} days left"
+        started: Started
+        start_from_record: The day your last yearly record ended.
+        start_from_settings: From your settings.
+        due: Zakat falls due
+        dipped_title: Your balances fell below Nisab during this Hawl
+        dipped_body: >-
+          Your account balances were below today's Nisab on %{date} (an
+          estimate). You chose that wealth must stay above Nisab for the whole
+          Hawl; ask your scholar whether your Hawl starts again.
+        chart_title: Zakatable money over this Hawl
+        chart_no_nisab: The Nisab line is missing because today's metal price is missing.
+        chart_note: >-
+          An estimate from your account balances, week by week, at today's
+          share, exchange rates and Nisab. Wealth you added by hand has no
+          history and is not shown.
+        data_table: Show the figures
+        date: Date
+        not_started_title: Your Hawl has not started
+        not_started_body: Enter the day your wealth first reached Nisab in Settings, or use the estimate below.
+        set_start: Set the start date
+        suggestion_title: Suggested start date
+        suggestion_body: >-
+          Your account balances have stayed at or above today's Nisab since
+          %{date} (%{hijri}). This is an estimate from your balances; check it
+          before you use it.
+        use_suggestion: Use this date
+        calendar_title: Calendar feed
+        calendar_body: >-
+          Subscribe in your calendar app to see your Zakat due date. The feed
+          shows dates only, never amounts. Anyone with the link can see the
+          date, so keep it private.
+        calendar_url: Calendar feed address
+        copy: Copy the address
+        create_link: Create a calendar link
+        new_link: New link
+        new_link_confirm_title: Create a new link?
+        new_link_confirm_body: The current link stops working at once.
+        turn_off: Turn off
+        method_title: How the Hawl is worked out
+        method_end: >-
+          Your Hawl ends on the same Hijri day and month one Hijri year later.
+          When that month has only 29 days that year, the 30th becomes the 29th.
+        method_series: >-
+          A new Hawl starts when you save a yearly record: the next one begins
+          the day the last one ended.
+    calendar_feeds:
+      create:
+        created: Calendar link created. Any earlier link has stopped working.
+      destroy:
+        destroyed: Calendar link turned off.
+      feed:
+        calendar_name: Zakat
+        event: Zakat due (%{hijri})
+        description: Your Zakat year ends today. The amount is in Sure.
+    manual_assets:
+      new:
+        title: Add to your Zakat
+      edit:
+        title: Edit %{name}
+      create:
+        created: "%{name} added."
+      update:
+        updated: "%{name} updated."
+      destroy:
+        destroyed: "%{name} deleted."
+      usages:
+        investment: Savings or investment
+        personal_jewelry: Jewellery I wear
+        trade: For sale (active trade)
+        trade_waiting: For sale, waiting for a better price
+      collectabilities:
+        expected: I expect it to be repaid
+        doubtful: It may not be repaid
+        dead: It will not be repaid (a dead debt)
+      form:
+        kind: Type
+        asset_group: Wealth
+        liability_group: Debts you owe
+        name: Name
+        amount: Value
+        amount_help: For gold and silver you can give the weight instead, and it is valued at today's price.
+        weight_grams: Weight (grams)
+        weight_help: Used when no value is given.
+        purity: Purity
+        purity_help: "24k gold = 1, 22k = 0.9167, 21k = 0.875, 18k = 0.75; sterling silver = 0.925."
+        usage: Held for
+        usage_help: How jewellery and stock are held can change whether they count.
+        not_set: Not set
+        collectability: Will it be repaid?
+        collectability_help: >-
+          Expected: counted under your settings' rule for money owed to you.
+          Doubtful: not counted until received. Dead (will not be repaid): no Zakat.
+        due_within_year: Due within the coming year
+        due_within_year_help: Used when your settings deduct only debts due within the year.
+        currently_due: Already due and unpaid now
+        currently_due_help: Used when your settings deduct only debts already due. Leave empty if you don't know; it is then listed as missing, never taken as zero.
+        acquired_on: Acquired on
+        acquired_on_help: When this came to you. Money acquired during your Hawl may start its own Hawl under your methodology.
+        valued_on: Valued on
+        note: Note
+        cancel: Cancel
+        save: Save
+    hijri:
+      format: "%{day} %{month} %{year} AH"
+      months:
+        muharram: Muharram
+        safar: Safar
+        rabi_al_awwal: Rabi al-Awwal
+        rabi_al_akhir: Rabi al-Akhir
+        jumada_al_ula: Jumada al-Ula
+        jumada_al_akhirah: Jumada al-Akhirah
+        rajab: Rajab
+        shaban: Sha'ban
+        ramadan: Ramadan
+        shawwal: Shawwal
+        dhu_al_qadah: Dhu al-Qa'dah
+        dhu_al_hijjah: Dhu al-Hijjah
+    shared:
+      disclaimer: >-
+        This figure is an estimate under the settings you chose. It is not a
+        fatwa and is not approved or certified by any religious authority.
+        Consult a qualified scholar about your own situation.
+      hijri_note: >-
+        Hijri dates use the tabular (arithmetic) Islamic calendar. They can
+        differ by a day or two from moon sighting or the Umm al-Qura calendar.
+      setup_first: Choose your Zakat settings first.
+      no_date: no date
+      unknown: Unknown
+      references: References
+      not_covered: Not covered by the rulebook; decide with your scholar.
+      ask_assistant: Ask the assistant
+      assistant_prompt: >-
+        Look at my Zakat details in Sure. Explain my estimate and what decided
+        each part, tell me what information is still missing, and quote only
+        the rulebook and its references.
+      nav:
+        label: Zakat sections
+        dashboard: Dashboard
+        assets: Assets
+        calculator: Calculation
+        hawl: Hawl
+        payments: Payments
+        history: History
+        simulation: What if
+        settings: Settings
+      price_source:
+        live: "%{provider} · %{pair} · %{date}"
+        manual: Your price · %{date}
+        simulation: Simulated price
+        missing: Price missing
+      hawl_counter:
+        title: Hawl day counter
+        not_started: Hawl not started
+        set_start: Set your Hawl start date in Zakat settings
+        day_of: Day %{day} of %{total}
+        complete: Hawl complete since %{date} (%{hijri})
+        paused: No Hawl running
+        paused_body: >-
+          Your counted wealth fell below that day's Nisab on %{broken} and has
+          not reached it again. Under your settings (%{rule}) the count starts
+          when it does.
+        starts: Started
+        ends: Ends
+        restarted: >-
+          Your Hawl restarted on %{date} (%{hijri}): your counted wealth fell
+          below that day's Nisab on %{broken}, and your settings (%{rule})
+          start a new Hawl when it reaches Nisab again.
+        estimated_label: (estimated)
+        estimated: >-
+          Estimated: some days have no balance history or no stored metal
+          price, so the check of your Hawl uses approximations.
+    show:
+      page_title: Zakat
+      title: Zakat
+      subtitle: Your own Zakat estimate, from the accounts you hold and the wealth you add.
+      empty:
+        title: Set up your Zakat
+        description: >-
+          Choose a methodology and a Nisab basis to begin. Your Zakat is
+          calculated from your own share of your accounts; other members of
+          your household do not see it.
+        cta: Choose settings
+    dashboard:
+      overview:
+        label: Zakat overview
+        totals: Your Zakat figures
+        figures:
+          assets: Zakatable assets
+          liabilities: Debts deducted
+          net: Net Zakatable wealth
+          due: Estimated Zakat
+        above_nisab: At or above Nisab
+        below_nisab: Below Nisab, or not yet known
+        see_calculation: See the full calculation
+        nisab: Current Nisab (%{basis})
+        nisab_missing: Price missing
+        nisab_grams: "%{grams} g"
+        methodology: Methodology
+        rulebook_version: Rulebook version %{version}
+        prices: Metal prices
+        set_prices: Enter your own prices
+        hawl: Hawl
+        due_on: Due %{hijri}
+        open_hawl: Hawl details
+        payments: Paid and unpaid
+        last_record: "Hawl ending %{hijri}"
+        no_record: No yearly record yet. Paid and unpaid amounts show once you save one.
+        open_payments: Payments
+        today: Today
+        missing_body: Some of your wealth cannot be counted until you answer a few questions.
+        review_assets: Review your assets
+        prices_missing_title: A metal price is missing
+        prices_missing_body: >-
+          No live price was found and you have not entered one. Add a price
+          per gram in Settings; until then the Nisab is unknown and a final
+          calculation cannot be saved.
+      sources:
+        title: Sources and assumptions
+        rulebook: >-
+          Rulings come from rulebook version %{version}, under %{methodology}.
+          Each line of the calculation names the rule it follows, and each
+          rule lists its references.
+        assumptions: Assumptions in this estimate
+        prices: Metal prices are the latest live price, or the price you entered, converted to your currency.
+        hijri: Hijri dates are calculated, not sighted, and may differ by a day or two from your local calendar.
+        ownership: Only your own share of each account counts, as you set it.
+        history_estimated: Some balance history is missing; days before your first balance are treated as unknown, so the start of your Hawl is estimated.
+        daily_price: No stored metal price exists for some days; today's price stands in for the Nisab on those days.
+        see_rules: See each rule and its references
+    profiles:
+      new:
+        title: Zakat settings
+        subtitle: These choices decide how your Zakat is estimated. You can change them later.
+      edit:
+        title: Zakat settings
+        subtitle: Changes apply to new estimates. Saved yearly records keep the settings they were made with.
+      create:
+        created: Zakat settings saved.
+      update:
+        updated: Zakat settings updated.
+      form:
+        notifications_heading: Reminders
+        notifications_help: Shown on your Zakat dashboard, and sent to your email once each, as you choose here. Emails never include amounts.
+        notify_due: Due date
+        notify_due_help: Before your Zakat falls due, and when your Hawl is complete.
+        notify_nisab_changes: Nisab
+        notify_nisab_changes_help: When your Zakatable wealth rises to Nisab or falls below it.
+        notify_missing_info: Missing information
+        notify_missing_info_help: When something in your estimate needs an answer from you.
+        notify_unpaid: Unpaid Zakat
+        notify_unpaid_help: When Zakat from a saved yearly record is still unpaid a week after the Hawl ended.
+        reminder_days_before: Days before the due date
+        reminder_days_before_help: From 0 to 60. 0 turns off the advance reminder and the calendar alarm.
+        errors_title: Please check these settings
+        basics_heading: Basics
+        today_prices: Today's prices
+        enter_price: enter your own price
+        advanced_heading: Advanced settings
+        advanced_help: Custom rules, methodology notes, your own metal prices, questions for your scholar and reminders.
+        notes_heading: Methodology notes
+        choose: Choose…
+        same_as_base: Same as the base school
+        methodology: School of jurisprudence
+        methodology_help: >-
+          Each school's position on each disputed question comes from the
+          app's rulebook, with its references. There is no default: pick the
+          one you follow.
+        custom_heading: Custom rules
+        custom_help: >-
+          Only used when the methodology is Custom. Start from a school, then
+          change any disputed rule to another option the rulebook lists. Each
+          option shows which schools hold it.
+        custom_base: Base school
+        methodology_note_heading: About the %{methodology} methodology
+        user_choice_heading: Rules some methodologies leave to you
+        user_choice_help: >-
+          The rulebook has no position for these under some methodologies. Your
+          choice applies only where your methodology holds none; until you
+          choose, the estimate lists it as missing information.
+        user_choice_held_by: "Methodologies with a position: %{holders}"
+        not_chosen: Not chosen yet
+        nisab_basis: Nisab basis
+        nisab_basis_help: The Nisab is the minimum wealth on which Zakat is due.
+        nisab_basis_option:
+          gold: Gold (%{grams} g)
+          silver: Silver (%{grams} g)
+        currency: Currency
+        currency_help: Your Zakat is calculated and shown in this currency.
+        prices_heading: Metal prices
+        prices_help: >-
+          Live prices come from the app's exchange-rate provider (one troy
+          ounce = 31.1034768 g). If no live price is available, the price you
+          enter here is used, with its date. Without either, the Nisab is
+          unknown and a yearly record cannot be saved.
+        price_per_gram: "%{price} per gram"
+        manual_gold: Your gold price per gram (%{currency})
+        manual_silver: Your silver price per gram (%{currency})
+        manual_prices_on: Date of your prices
+        hawl_start_on: Hawl start date
+        hawl_start_on_help: >-
+          The day your wealth first reached Nisab. Your Zakat falls due one
+          Hijri year later. Leave it empty if you don't know yet.
+        scholar_heading: Questions the rulebook does not cover
+        not_decided: Not decided yet
+        cancel: Cancel
+        save: Save settings
+    crypto_holdings:
+      new:
+        title: Add a digital asset holding
+      edit:
+        title: Edit digital asset holding
+      create:
+        created: "%{name} was added."
+      update:
+        updated: "%{name} was updated."
+      destroy:
+        destroyed: "%{name} was removed."
+      form:
+        no_keys: Sure never asks for private keys, seed phrases, passwords or withdrawal access. Enter amounts by hand.
+        name: Name
+        asset: Asset
+        asset_help: Only Bitcoin and Litecoin are classified (by asset id) under the draft policy. Anything else needs review.
+        other_asset: Other
+        other_asset_id: Other asset id
+        other_asset_id_help: For "Other", a stable id such as the provider's asset id, not a ticker.
+        asset_class: Asset class
+        holding_ref: Wallet or exchange
+        holding_ref_help: Where it is held, so the same coin in two places is counted once in each and never twice.
+        quantity: Quantity
+        holding_type: Holding type
+        purpose: Purpose
+        ownership_percent: Your ownership (%)
+        ownership_percent_help: Leave empty until you confirm it; 100 only if it is all yours.
+        access_status: Access
+        acquired_on: Acquired on
+        acquired_on_help: Used for the Hawl under your settings. Without it the holding needs data.
+        unit_price: Unit price
+        price_currency: Price currency
+        priced_on: Price date
+        priced_on_help: The price must be of the valuation date or up to 7 days before it; a later or older price is not used.
+        price_source: Price source
+        price_source_help: Where the price comes from (for example an exchange page on that date). Entered by hand; not verified.
+        cancel: Cancel
+        save: Save
+      asset_classes:
+        currency_like: Currency-like coin
+        resale_token: Token bought to resell
+        stablecoin: Stablecoin
+        utility: Utility token
+        security: Security or asset-backed token
+        nft: NFT
+        unknown: Not sure
+      holding_types:
+        spot: Spot (held directly)
+        staked: Staked
+        lent: Lent or in a yield product
+        collateral: Pledged as collateral
+        derivative: Futures, margin or other derivative
+        other: Other
+      purposes:
+        savings: Savings
+        resale: To resell
+        personal_use: Personal use
+        unknown: Not sure
+      access_statuses:
+        accessible: Accessible
+        locked: Locked
+        lost: Lost keys or stolen
+        frozen: Frozen or exchange insolvent
+        unknown: Not sure
+    crypto_modes:
+      update:
+        demo_on: Contemporary estimate (NZF draft, not approved) is on.
+        demo_off: Contemporary estimate is off; digital assets are for review.

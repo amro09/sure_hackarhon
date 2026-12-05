@@ -1,0 +1,7 @@
+<% content_for :title, t(".title") %>
+
+<div class="space-y-6 pb-6 lg:pb-12 max-w-2xl">
+  <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle"), show_nav: false %>
+  <%= render "zakat/shared/disclaimer" %>
+  <%= render "form", profile: @profile %>
+</div>

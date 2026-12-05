@@ -1,0 +1,66 @@
+---
+en:
+  activerecord:
+    models:
+      zakat/profile: Zakat settings
+      zakat/account_setting: Zakat account setting
+      zakat/manual_asset: Zakat item
+      zakat/calculation: Zakat record
+      zakat/payment: Zakat payment
+    attributes:
+      zakat/profile:
+        methodology: Methodology
+        custom_base_methodology: Base school
+        nisab_basis: Nisab basis
+        currency: Currency
+        hawl_start_on: Hawl start date
+        rule_overrides: Custom rules
+        scholar_choices: Your choices
+        manual_gold_price_per_gram: Gold price per gram
+        manual_silver_price_per_gram: Silver price per gram
+        manual_prices_on: Price date
+        reminder_days_before: Days before the due date
+      zakat/account_setting:
+        treatment: Treatment
+        intent: Held for
+        ownership_ratio: Your share
+        due_within_year_amount: Due within the coming year
+        currently_due_amount: Already due and unpaid now
+      zakat/manual_asset:
+        name: Name
+        kind: Type
+        amount: Value
+        currency: Currency
+        weight_grams: Weight (grams)
+        purity: Purity
+        usage: Held for
+        collectability: Expected to be repaid
+        due_within_year_amount: Due within the coming year
+        currently_due_amount: Already due and unpaid now
+        acquired_on: Acquired on
+        valued_on: Valued on
+        note: Note
+      zakat/calculation:
+        hawl_end_on: Hawl end date
+      zakat/payment:
+        amount: Amount
+        currency: Currency
+        paid_on: Paid on
+        beneficiary: Beneficiary
+        beneficiary_category: Recipient category
+        linked_transaction: Linked transaction
+        calculation: Zakat year
+    errors:
+      models:
+        zakat/account_setting:
+          attributes:
+            ownership_ratio:
+              shares_exceed_total: would take the shares on this account above 100%; at most %{available}% is unclaimed
+        zakat/calculation:
+          attributes:
+            hawl_end_on:
+              after_start: must be after the Hawl start date
+        zakat/payment:
+          attributes:
+            currency:
+              must_match_calculation: must be %{currency}, the currency of that Zakat year

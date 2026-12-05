@@ -32,7 +32,12 @@ module Assistant
     Function::GetBillAudit,
     Function::CreateBill,
     Function::UpdateBill,
-    Function::RecordBillPayment
+    Function::RecordBillPayment,
+    # Zakat is preview-gated and per member; these tools read only the
+    # caller's own profile and never write.
+    Function::GetZakatSummary,
+    Function::GetZakatRulings,
+    Function::GetZakatClassificationHelp
   ].freeze
 
   # Guests may view family configuration (tags, categories, rules) but not

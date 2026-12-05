@@ -98,6 +98,9 @@ gem "websocket-driver", "~> 0.8"
 gem "activerecord-import"
 gem "rubyzip", "~> 3.4"
 gem "pdf-reader", "~> 2.12"
+# Zakat annual report PDF download (app/models/zakat/report_pdf.rb).
+gem "prawn", "~> 2.5"
+gem "prawn-table", "~> 0.2"
 
 # OpenID Connect, OAuth & SAML authentication
 gem "omniauth", "~> 2.2"

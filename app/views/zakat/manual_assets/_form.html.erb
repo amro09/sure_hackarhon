@@ -1,0 +1,62 @@
+<%# locals: (manual_asset:, url:, method:) %>
+<% kinds_for = ->(field) { Zakat::ManualAsset::FIELD_KINDS.fetch(field).join(",") } %>
+
+<%= styled_form_with model: manual_asset, url: url, method: method, class: "space-y-4", data: { controller: "frequency-fields" } do |f| %>
+  <% if manual_asset.errors.any? %>
+    <%= render DS::Alert.new(variant: :error, message: manual_asset.errors.full_messages.to_sentence) %>
+  <% end %>
+
+  <%= f.select :kind,
+        [ [ t("zakat.manual_assets.form.asset_group"), Zakat::ManualAsset::ASSET_KINDS.map { |kind| [ t("zakat.categories.#{kind}"), kind ] } ],
+          [ t("zakat.manual_assets.form.liability_group"), Zakat::ManualAsset::LIABILITY_KINDS.map { |kind| [ t("zakat.categories.#{kind}"), kind ] } ] ].then { |groups| grouped_options_for_select(groups, manual_asset.kind) },
+        { label: t("zakat.manual_assets.form.kind") },
+        { data: { frequency_fields_target: "preset", action: "change->frequency-fields#update" } } %>
+
+  <%= f.text_field :name, label: t("zakat.manual_assets.form.name"), required: true, maxlength: 255 %>
+
+  <%= f.money_field :amount, label: t("zakat.manual_assets.form.amount"), min: 0, required: false,
+        help_text: t("zakat.manual_assets.form.amount_help") %>
+
+  <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:weight_grams) %>" class="space-y-4">
+    <%= f.number_field :weight_grams, min: 0, step: "0.001", label: t("zakat.manual_assets.form.weight_grams"),
+          help_text: t("zakat.manual_assets.form.weight_help") %>
+    <%= f.number_field :purity, min: 0.0001, max: 1, step: "0.0001", label: t("zakat.manual_assets.form.purity"),
+          help_text: t("zakat.manual_assets.form.purity_help") %>
+  </div>
+
+  <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:usage) %>">
+    <%= f.select :usage,
+          Zakat::ManualAsset::USAGES.map { |usage| [ t("zakat.manual_assets.usages.#{usage}"), usage ] },
+          { label: t("zakat.manual_assets.form.usage"), include_blank: t("zakat.manual_assets.form.not_set"),
+            help_text: t("zakat.manual_assets.form.usage_help") } %>
+  </div>
+
+  <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:collectability) %>">
+    <%= f.select :collectability,
+          Zakat::ManualAsset::COLLECTABILITIES.map { |value| [ t("zakat.manual_assets.collectabilities.#{value}"), value ] },
+          { label: t("zakat.manual_assets.form.collectability"), include_blank: t("zakat.manual_assets.form.not_set"),
+            help_text: t("zakat.manual_assets.form.collectability_help") } %>
+  </div>
+
+  <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:due_within_year_amount) %>">
+    <%= f.number_field :due_within_year_amount, min: 0, step: "0.01", label: t("zakat.manual_assets.form.due_within_year"),
+          help_text: t("zakat.manual_assets.form.due_within_year_help") %>
+  </div>
+
+  <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:currently_due_amount) %>">
+    <%= f.number_field :currently_due_amount, min: 0, step: "0.01", label: t("zakat.manual_assets.form.currently_due"),
+          help_text: t("zakat.manual_assets.form.currently_due_help") %>
+  </div>
+
+  <div data-frequency-fields-target="group" data-presets="<%= kinds_for.call(:acquired_on) %>">
+    <%= f.date_field :acquired_on, label: t("zakat.manual_assets.form.acquired_on"), help_text: t("zakat.manual_assets.form.acquired_on_help") %>
+  </div>
+
+  <%= f.date_field :valued_on, label: t("zakat.manual_assets.form.valued_on") %>
+  <%= f.text_area :note, label: t("zakat.manual_assets.form.note"), rows: 2 %>
+
+  <div class="flex justify-end gap-2">
+    <%= render DS::Button.new(text: t("zakat.manual_assets.form.cancel"), variant: :secondary, data: { action: "DS--dialog#close" }) %>
+    <%= render DS::Button.new(text: t("zakat.manual_assets.form.save"), type: :submit) %>
+  </div>
+<% end %>

@@ -1,0 +1,30 @@
+<%# locals: (dashboard:) %>
+<% profile = dashboard.profile %>
+<% rulebook = dashboard.rulebook %>
+<% continuity = dashboard.result.continuity %>
+<% methodology = profile.custom? ? profile.custom_base_methodology : profile.methodology %>
+<% note = rulebook.methodology_note(methodology) %>
+<%= render DS::Disclosure.new(title: t("zakat.dashboard.sources.title")) do %>
+  <div class="space-y-3 text-sm text-secondary">
+    <p><%= t("zakat.dashboard.sources.rulebook", version: rulebook.version, methodology: zakat_methodology_label(profile)) %></p>
+    <% if note %>
+      <p><%= note["summary"] %></p>
+      <div class="text-xs"><%= render "zakat/shared/references", references: rulebook.references_for_methodology(methodology) %></div>
+    <% end %>
+    <h3 class="text-sm font-medium text-primary"><%= t("zakat.dashboard.sources.assumptions") %></h3>
+    <ul class="list-disc pl-5 space-y-1">
+      <li><%= t("zakat.dashboard.sources.prices") %></li>
+      <li><%= t("zakat.dashboard.sources.hijri") %></li>
+      <li><%= t("zakat.dashboard.sources.ownership") %></li>
+      <% if continuity&.estimated %>
+        <li><%= t("zakat.dashboard.sources.history_estimated") %></li>
+      <% end %>
+      <% if continuity&.approximation %>
+        <li><%= t("zakat.dashboard.sources.daily_price") %></li>
+      <% end %>
+    </ul>
+    <p>
+      <%= link_to t("zakat.dashboard.sources.see_rules"), zakat_calculator_path(anchor: "zakat-rules"), class: "text-link underline underline-offset-2" %>
+    </p>
+  </div>
+<% end %>

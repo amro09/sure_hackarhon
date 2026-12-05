@@ -1,0 +1,6 @@
+<% content_for :title, t("zakat.calculations.show.title", hijri: @calculation.hijri_label) %>
+
+<div class="space-y-6">
+  <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.calculations.show.title", hijri: @calculation.hijri_label) %></h1>
+  <%= render "zakat/calculations/report", calculation: @calculation, previous: @previous %>
+</div>

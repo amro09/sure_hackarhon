@@ -55,11 +55,32 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     assert zip_data.is_a?(StringIO)
 
     # Check that the zip contains all expected files
-    expected_files = [ "version.txt", "accounts.csv", "transactions.csv", "trades.csv", "categories.csv", "merchants.csv", "rules.csv", "attachments.json", "all.ndjson" ]
+    expected_files = [ "version.txt", "accounts.csv", "transactions.csv", "trades.csv", "categories.csv", "merchants.csv", "rules.csv", "attachments.json", "all.ndjson", "zakat.ndjson" ]
 
     Zip::File.open_buffer(zip_data) do |zip|
       actual_files = zip.entries.map(&:name)
       assert_equal expected_files.sort, actual_files.sort
+    end
+  end
+
+  test "exports each member's Zakat records to zakat.ndjson, never the feed token or other families" do
+    profile = zakat_profiles(:admin)
+    profile.regenerate_calendar_feed_token!
+    asset = profile.manual_assets.create!(name: "Gold at home", kind: "gold", weight_grams: 20, currency: "USD")
+    payment = profile.payments.create!(amount: 50, currency: "USD", paid_on: Date.new(2026, 3, 1))
+    other_user = users(:empty)
+    other = Zakat::Profile.create!(user: other_user, family: other_user.family, currency: "USD", methodology: "maliki", nisab_basis: "silver")
+    other.manual_assets.create!(name: "Not ours", kind: "cash", amount: 1, currency: "USD")
+
+    Zip::File.open_buffer(@exporter.generate_export) do |zip|
+      records = zip.read("zakat.ndjson").split("\n").map { |line| JSON.parse(line) }
+
+      assert_equal [ profile.id ], records.select { |record| record["type"] == "ZakatProfile" }.map { |record| record.dig("data", "id") }
+      assert_not records.first["data"].key?("calendar_feed_token")
+      assert_includes records.map { |record| record.dig("data", "id") }, asset.id
+      assert_includes records.map { |record| record.dig("data", "id") }, payment.id
+      assert_not_includes records.map { |record| record.dig("data", "name") }, "Not ours"
+      assert_not_includes zip.read("all.ndjson"), "ZakatProfile"
     end
   end
 

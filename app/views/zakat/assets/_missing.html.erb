@@ -1,0 +1,9 @@
+<%# locals: (missing:) %>
+<% if missing.any? %>
+  <%= render DS::Alert.new(variant: :warning, title: t("zakat.missing.title", count: missing.size)) %>
+  <ul class="space-y-1 text-sm text-secondary list-disc pl-5" aria-label="<%= t("zakat.missing.list_label") %>">
+    <% missing.each do |info| %>
+      <li><%= t("zakat.missing.keys.#{info.key}", name: info.name) %></li>
+    <% end %>
+  </ul>
+<% end %>

@@ -1,0 +1,34 @@
+<%# locals: (items:, title:, add_kind:, add_label:) %>
+<%= render DS::Section.new(title: title, count: items.size) do |section| %>
+  <% section.with_aside do %>
+    <%= render DS::Link.new(text: add_label, href: new_zakat_manual_asset_path(kind: add_kind), variant: "secondary", size: "sm", icon: "plus", frame: :modal) %>
+  <% end %>
+  <% if items.empty? %>
+    <p class="text-sm text-secondary p-4"><%= t("zakat.assets.manual.empty") %></p>
+  <% else %>
+    <%= render DS::Table.new(rows: items, inset: true, label: title) do |table| %>
+      <% table.with_column(t("zakat.assets.columns.name")) do |item| %>
+        <p class="text-sm text-primary"><%= item.name %></p>
+        <p class="text-xs text-secondary"><%= t("zakat.categories.#{item.category}") %></p>
+      <% end %>
+      <% table.with_column(t("zakat.assets.columns.value"), numeric: true, class: "privacy-sensitive") { |item| zakat_item_value(item) } %>
+      <% table.with_column(t("zakat.assets.columns.actions"), align: :right) do |item| %>
+        <div class="flex justify-end gap-1">
+          <%= render DS::Link.new(
+            text: t("zakat.assets.edit"),
+            href: edit_zakat_manual_asset_path(item.manual_asset_id),
+            variant: "ghost", size: "sm", frame: :modal,
+            aria: { label: t("zakat.assets.edit_named", name: item.name) }
+          ) %>
+          <%= render DS::Button.new(
+            text: t("zakat.assets.delete"),
+            href: zakat_manual_asset_path(item.manual_asset_id),
+            method: :delete, variant: "ghost", size: "sm",
+            confirm: CustomConfirm.for_resource_deletion(item.name),
+            aria: { label: t("zakat.assets.delete_named", name: item.name) }
+          ) %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

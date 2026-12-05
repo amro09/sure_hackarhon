@@ -176,6 +176,21 @@ module ApplicationHelper
     )
   end
 
+  # Smart Zakat: preview-gated and desktop-only like Portfolio; on mobile the
+  # Plan hub carries a Zakat card instead.
+  def zakat_nav_item
+    preview_gated_nav_item(
+      {
+        name: t("layouts.application.nav.zakat"),
+        path: zakat_path,
+        icon: "hand-coins",
+        icon_custom: false,
+        active: page_active?(zakat_path),
+        desktop_only: true
+      }
+    )
+  end
+
   # Wrapper around I18n.l to support custom date formats
   def format_date(object, format = :default, options = {})
     date = object.to_date

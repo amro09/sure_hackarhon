@@ -1,0 +1,32 @@
+<%# locals: (continuity:, projected: nil, currency: nil) %>
+<% if continuity %>
+  <% rule_label = zakat_rule_option_label("nisab_continuity", continuity.rule) %>
+  <% if continuity.broken? %>
+    <%= render DS::Alert.new(
+          variant: :warning,
+          title: t("zakat.continuity.broken_title"),
+          message: continuity.running? ?
+            t("zakat.continuity.restarted", broken: format_date(continuity.broken_on, :long), start: format_date(continuity.effective_start_on, :long), hijri: zakat_hijri(continuity.completes_on), ends: format_date(continuity.completes_on, :long), rule: rule_label) :
+            t("zakat.continuity.still_below", broken: format_date(continuity.broken_on, :long), rule: rule_label)
+        ) %>
+    <% if projected %>
+      <p class="text-xs text-secondary">
+        <%= t("zakat.continuity.projection") %>
+        <span class="privacy-sensitive tabular-nums"><%= zakat_money(projected, currency) %></span>
+      </p>
+    <% end %>
+  <% end %>
+  <% notes = [] %>
+  <% notes << t("zakat.continuity.estimated", date: format_date(continuity.known_from, :long)) if continuity.estimated && continuity.known_from && continuity.known_from <= continuity.through %>
+  <% notes << t("zakat.continuity.unknown_history") if continuity.known_from && continuity.known_from > continuity.through %>
+  <% notes << t("zakat.continuity.approximation") if continuity.approximation %>
+  <% notes << t("zakat.continuity.manual_included") if continuity.manual_included %>
+  <% if notes.any? %>
+    <ul class="text-xs text-secondary space-y-1">
+      <li><%= t("zakat.continuity.checked", rule: rule_label, through: format_date(continuity.through, :long)) %></li>
+      <% notes.each do |note| %>
+        <li><%= note %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

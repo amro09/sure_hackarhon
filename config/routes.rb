@@ -501,6 +501,26 @@ Rails.application.routes.draw do
   # Hub page fronting budgets + goals under a single "Plan" nav entry.
   resource :plan, only: :show
 
+  # Smart Zakat (preview): one member's own Zakat estimate. See
+  # docs/llm-guides/zakat.md.
+  resource :zakat, only: :show, controller: "zakat"
+  namespace :zakat do
+    resource :profile, only: %i[new create edit update]
+    resources :assets, only: :index
+    resources :account_settings, only: %i[edit update], param: :account_id
+    resources :manual_assets, only: %i[new create edit update destroy]
+    resources :crypto_holdings, only: %i[new create edit update destroy]
+    resource :crypto_mode, only: :update
+    resource :calculator, only: :show
+    resource :hawl, only: :show
+    resource :calendar_feed, only: %i[create destroy]
+    resources :payments, only: %i[index new create destroy]
+    resource :simulation, only: :show
+    resources :calculations, only: %i[index show create destroy] do
+      get :print, on: :member
+    end
+  end
+
   # Family-wide investment hub, built on the Reports section framework.
   resource :portfolio, only: :show do
     patch :update_preferences
@@ -649,6 +669,7 @@ Rails.application.routes.draw do
     end
   end
   get "bills_feed/:token", to: "bills_feeds#show", as: :bills_feed, defaults: { format: :ics }
+  get "zakat_feed/:token", to: "zakat/calendar_feeds#show", as: :zakat_feed, defaults: { format: :ics }
 
   resources :recurring_occurrences, only: %i[show] do
     member do
@@ -877,6 +898,15 @@ Rails.application.routes.draw do
         patch :acknowledge, on: :member
       end
       resources :push_subscriptions, only: [ :create, :destroy ]
+
+      # Smart Zakat (preview): the caller's own Zakat data only.
+      namespace :zakat do
+        resource :summary, only: [ :show ]
+        resources :calculations, only: [ :index, :show ]
+        resources :payments, only: [ :index, :create ]
+        resources :manual_assets, only: [ :index, :show, :create, :update, :destroy ]
+      end
+
       resource :family_settings, only: [ :show ], controller: :family_settings
       post :sync, to: "sync#create", as: :sync_job
       resources :syncs, only: [ :index, :show ] do
