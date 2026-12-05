@@ -22,6 +22,12 @@ Branch: `feature/smart-zakat`. Task: [TASK.md](TASK.md).
 | 12. What-if simulator | done | 9e8a269b4 (+ 7145a74a5 dashboard update) |
 | API `/api/v1/zakat` | done | 423a5b544 |
 | Export and data reset | done | 10b8d0418 |
+| Crypto P0-1: holdings data + CZ classifier | done | fc2c26f94 |
+| Crypto P0-2: engine integration, T01–T17 | done | 8ca97ca26 |
+| Crypto P0-3: Digital assets UI | done | e2f1919eb |
+| Crypto P0-4: docs + synthetic judge demo | done | a6d9dd07e |
+| Crypto P0-5: checks, this log, push | done | see "Crypto" below |
+| Crypto P1: simulator, property tests | not started | — |
 | Final verification, guide, push, report | done | see below and FINAL_REPORT.md |
 
 ## Baseline
@@ -461,6 +467,60 @@ Known gaps after this round:
 - The API summary (`/api/v1/zakat/summary`) does not return the new status
   or the projection yet; the web pages and the assistant do.
 
+## Crypto (5 Dec 2026)
+
+The spec is `research/crypto/SURE_CRYPTO_ZAKAT_IMPLEMENTATION_v1.1.md`, with its sources (CR02–CR11) in `research/crypto/SURE_CRYPTO_ZAKAT_SOURCES_v1.1.md`. The design, evidence matrix, security notes and gaps are in [CRYPTO.md](CRYPTO.md). The demo is in [CRYPTO_JUDGE_DEMO.md](CRYPTO_JUDGE_DEMO.md).
+
+### Decisions
+
+These were made before the work started and are not reopened.
+
+- **Spec v1.1 wins** over any older text.
+  - There is one crypto policy, `crypto_nzf_draft_v1` (CR02), with `approval_status: draft` and `approved_by`/`approved_at` null. No approval data was invented.
+  - There is no Palestinian crypto path, and no CR01 in the crypto section.
+- **Production mode (the default):** crypto never produces a final obligation.
+  - Eligible crypto lines are REQUIRES_REVIEW.
+  - The assessment has `zakat_due` null (never zero for unknown), with `known_subtotal` and, when computable, `conditional_estimate`.
+- **Demo mode** is a per-profile switch, "Contemporary estimate (NZF draft, not approved)".
+  - CZ01/CZ02 holdings flow into the existing engine under the member's own methodology, Nisab basis, Hawl and debt rules.
+  - Every crypto figure is labelled "conditional estimate under a draft policy; not a ruling on permissibility".
+  - The page says that this mixes NZF's classification with the member's own Nisab basis.
+  - No Nisab, Hawl or debt rule changed.
+- **Changed default:** a Crypto account used to count at market value.
+  - While crypto handling is on (`ZAKAT_CRYPTO_ENABLED`, default true), it is a REQUIRES_REVIEW line (CZ13, coin unknown) in both modes.
+  - It is also no longer counted in the Hawl continuity scan.
+  - With the flag off, the old behaviour returns (tested).
+- **Prices:**
+  - There is no new provider. A manual unit price is used, with its date and source.
+  - A price after the valuation date, more than 7 days before it, or missing gives NEEDS_DATA. Today's price is never substituted.
+  - Real-provider verification is BLOCKED (see below).
+- **Allowlist:** `config/zakat/crypto_assets.yml`, keyed by asset id (`bitcoin`, `litecoin`, as CR02 names them), not by ticker. Everything else is REQUIRES_REVIEW.
+- **Language:** English only. All strings are in `config/locales/views/zakat/en.yml`, the UI uses DS components, and money is privacy-sensitive.
+- **Duplicates:** a holding is identified by profile + asset id + wallet/exchange (`holding_ref`), not by ticker. The same coin in two wallets is two holdings; the same coin in the same wallet is refused (T13).
+- **Rounding:** with a stored 4-decimal gold price of 117.6471 ILS/g, the Nisab is 10,000.0035, not 10,000. The tests and the demo pass the exact price, 10,000 / 85, as a price override, so the real engine is exercised at exactly 10,000.
+
+### Results (5 Dec 2026, worktree of `feature/smart-zakat` at a6d9dd07e)
+
+```
+PARALLEL_WORKERS=4 bin/rails test test/models/zakat test/controllers/zakat test/controllers/zakat_controller_test.rb \
+  test/controllers/api/v1/zakat test/models/assistant/function/zakat_tools_test.rb \
+  test/mailers/zakat_mailer_test.rb test/jobs/zakat_reminders_job_test.rb
+```
+
+**Zakat suite:** 340 runs, 75,526 assertions, 0 failures, 0 errors, 0 skips. Before the crypto work it was 308 runs on the team branch tip ab419601e plus the classifier tests.
+
+**The 47 crypto tests (179 assertions, all pass):**
+- `crypto_classifier_test.rb`: 15;
+- `crypto_calculator_test.rb`: 23;
+- `crypto_demo_test.rb`: 2;
+- `crypto_holdings_controller_test.rb`: 7.
+
+**Other checks:**
+- RuboCop on every changed Ruby file: no offenses.
+- erb_lint on the changed views: no errors.
+- `db:migrate`, then `db:rollback`, then `db:migrate`: clean. Rollback deletes crypto rows, because the old checks cannot hold them.
+
 ## Blocked
 
-Nothing.
+- **Real crypto price provider verification.** There is no crypto price provider in the app (Frankfurter has none), none was added today, and no real quote was fetched. Crypto valuation was tested only with synthetic manual prices.
+- **Production approval of `crypto_nzf_draft_v1`.** The v1.1 §10 questions need a signed reviewer: the policy itself, its Nisab basis and its Hawl and debt integration, the currency-like list, Maliki trade tokens, stablecoins, and locked balances. Until then, production mode shows no final crypto amount.
