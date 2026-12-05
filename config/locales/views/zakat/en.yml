@@ -745,6 +745,27 @@ en:
         manual: Your price · %{date}
         simulation: Simulated price
         missing: Price missing
+      hawl_counter:
+        title: Hawl day counter
+        not_started: Hawl not started
+        set_start: Set your Hawl start date in Zakat settings
+        day_of: Day %{day} of %{total}
+        complete: Hawl complete since %{date} (%{hijri})
+        paused: No Hawl running
+        paused_body: >-
+          Your counted wealth fell below that day's Nisab on %{broken} and has
+          not reached it again. Under your settings (%{rule}) the count starts
+          when it does.
+        starts: Started
+        ends: Ends
+        restarted: >-
+          Your Hawl restarted on %{date} (%{hijri}): your counted wealth fell
+          below that day's Nisab on %{broken}, and your settings (%{rule})
+          start a new Hawl when it reaches Nisab again.
+        estimated_label: (estimated)
+        estimated: >-
+          Estimated: some days have no balance history or no stored metal
+          price, so the check of your Hawl uses approximations.
     show:
       page_title: Zakat
       title: Zakat

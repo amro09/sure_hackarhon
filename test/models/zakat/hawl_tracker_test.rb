@@ -58,6 +58,47 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
     assert_equal [], hawl.series
   end
 
+  test "days elapsed counts from 1 Ramadan 1447 towards 1 Ramadan 1448, clamped to the Hawl" do
+    travel_to Date.new(2026, 12, 4) do
+      hawl = Zakat::HawlTracker.new(@profile)
+
+      assert_equal "1 Ramadan 1447 AH", hawl.start_hijri.to_s
+      assert_equal "1 Ramadan 1448 AH", hawl.end_hijri.to_s
+      assert_equal 289, hawl.days_elapsed
+      assert_equal hawl.days_total, hawl.days_elapsed + hawl.days_left
+    end
+
+    travel_to(Date.new(2026, 2, 18)) { assert_equal 0, Zakat::HawlTracker.new(@profile).days_elapsed }
+    travel_to(Date.new(2026, 1, 1)) { assert_equal 0, Zakat::HawlTracker.new(@profile).days_elapsed, "never negative before the start" }
+  end
+
+  test "days elapsed is nil before the Hawl has started" do
+    @profile.update!(hawl_start_on: nil)
+
+    travel_to Date.new(2026, 12, 4) do
+      hawl = Zakat::HawlTracker.new(@profile)
+      assert_nil hawl.days_elapsed
+      assert_same hawl, hawl.effective, "nothing to check before the start"
+    end
+  end
+
+  test "a complete Hawl stops at its total, with no days left" do
+    travel_to Date.new(2027, 5, 1) do
+      hawl = Zakat::HawlTracker.new(@profile)
+
+      assert_equal :due, hawl.status
+      assert_equal 355, hawl.days_elapsed
+      assert_equal 0, hawl.days_left
+    end
+  end
+
+  test "an unbroken Hawl is its own effective Hawl" do
+    travel_to Date.new(2026, 12, 4) do
+      hawl = Zakat::HawlTracker.new(@profile)
+      assert_same hawl, hawl.effective(nil)
+    end
+  end
+
   test "after a yearly record, the next Hawl starts the day the record ended" do
     save_record(Date.new(2026, 2, 18), Date.new(2027, 2, 8))
     hawl = tracker(Date.new(2027, 3, 1))

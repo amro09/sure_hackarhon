@@ -1,0 +1,57 @@
+<%# locals: (hawl:, continuity: nil) %>
+<%# continuity: the nisab_continuity scan already computed for this Hawl (nil when there is nothing to check). %>
+<%= render DS::Card.new(class: "space-y-3") do %>
+  <h2 class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.shared.hawl_counter.title") %></h2>
+
+  <% if !hawl.started? %>
+    <p class="text-lg font-medium text-primary"><%= t("zakat.shared.hawl_counter.not_started") %></p>
+    <%= link_to t("zakat.shared.hawl_counter.set_start"), edit_zakat_profile_path, class: "text-sm text-link underline underline-offset-2" %>
+  <% else %>
+    <% current = hawl.effective(continuity) %>
+    <% rule_label = continuity && zakat_rule_option_label("nisab_continuity", continuity.rule) %>
+    <% estimated = continuity && (continuity.estimated || continuity.approximation || (continuity.known_from && continuity.known_from > continuity.through)) %>
+
+    <% if current.nil? %>
+      <p class="text-lg font-medium text-warning"><%= t("zakat.shared.hawl_counter.paused") %></p>
+      <p class="text-sm text-secondary"><%= t("zakat.shared.hawl_counter.paused_body", broken: format_date(continuity.broken_on, :long), rule: rule_label) %></p>
+    <% elsif current.status == :due %>
+      <p class="text-lg font-medium text-primary"><%= t("zakat.shared.hawl_counter.complete", date: format_date(current.end_on, :long), hijri: zakat_hijri(current.end_on)) %></p>
+    <% else %>
+      <% percent = (current.progress * 100).round %>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p class="text-lg font-medium text-primary tabular-nums">
+          <%= t("zakat.shared.hawl_counter.day_of", day: current.days_elapsed + 1, total: current.days_total) %>
+          <% if estimated %><span class="text-xs font-normal text-warning"><%= t("zakat.shared.hawl_counter.estimated_label") %></span><% end %>
+        </p>
+        <p class="text-sm text-secondary tabular-nums"><%= t("zakat.hawls.show.days_left", count: current.days_left) %></p>
+      </div>
+      <div class="w-full h-1.5 bg-surface-inset rounded-full" role="progressbar" aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100"
+           aria-label="<%= t("zakat.hawls.show.progress", percent: percent) %>">
+        <div class="h-full bg-success rounded-full" style="width: <%= percent %>%"></div>
+      </div>
+    <% end %>
+
+    <% if current %>
+      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+        <div>
+          <dt class="text-xs text-secondary"><%= t("zakat.shared.hawl_counter.starts") %></dt>
+          <dd class="text-primary"><%= zakat_hijri(current.start_on) %> · <span class="text-secondary"><%= format_date(current.start_on, :long) %></span></dd>
+        </div>
+        <div>
+          <dt class="text-xs text-secondary"><%= t("zakat.shared.hawl_counter.ends") %></dt>
+          <dd class="text-primary"><%= zakat_hijri(current.end_on) %> · <span class="text-secondary"><%= format_date(current.end_on, :long) %></span></dd>
+        </div>
+      </dl>
+    <% end %>
+
+    <% if current && current != hawl %>
+      <p class="text-xs text-warning">
+        <%= t("zakat.shared.hawl_counter.restarted", date: format_date(current.start_on, :long), hijri: zakat_hijri(current.start_on), broken: format_date(continuity.broken_on, :long), rule: rule_label) %>
+      </p>
+    <% end %>
+    <% if estimated %>
+      <p class="text-xs text-secondary"><%= t("zakat.shared.hawl_counter.estimated") %></p>
+    <% end %>
+    <%= render "zakat/shared/hijri_note" %>
+  <% end %>
+<% end %>

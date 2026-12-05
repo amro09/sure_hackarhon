@@ -43,9 +43,12 @@ class Zakat::HawlTracker
 
   attr_reader :profile, :today
 
-  def initialize(profile, today: Date.current)
+  # +start_on+: count from this date instead of the member's Hawl start
+  # (see #effective).
+  def initialize(profile, today: Date.current, start_on: nil)
     @profile = profile
     @today = today
+    @start_on = start_on
   end
 
   def last_calculation
@@ -93,10 +96,29 @@ class Zakat::HawlTracker
     end_on && (end_on - start_on).to_i
   end
 
+  # Days from the start to today, within 0..days_total.
+  def days_elapsed
+    return nil unless started?
+
+    (today - start_on).to_i.clamp(0, days_total)
+  end
+
   def progress
     return 0 unless started? && days_total.positive?
 
-    (((today - start_on).to_i.clamp(0, days_total)).to_f / days_total).round(4)
+    (days_elapsed.to_f / days_total).round(4)
+  end
+
+  # The Hawl as it stands after the continuity scan, for display: self while
+  # the Hawl is unbroken (or nothing could be checked), a tracker counting
+  # from the scan's new effective start when the nisab_continuity rule broke
+  # it, and nil while wealth is still below Nisab (no Hawl is running).
+  # Pass the scan already computed for this Hawl to avoid scanning twice.
+  def effective(continuity = self.continuity)
+    return self unless started? && continuity&.broken?
+    return nil unless continuity.running?
+
+    self.class.new(profile, today: today, start_on: continuity.effective_start_on)
   end
 
   # Zakatable money from account balances, weekly over the Hawl so far, with

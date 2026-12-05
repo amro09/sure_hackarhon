@@ -122,6 +122,47 @@ class Zakat::HawlContinuityTest < ActiveSupport::TestCase
     assert_nil result.projected_zakat_due
   end
 
+  test "a broken Hawl counts its days from the new effective start" do
+    dipping_account
+    profile = profile_for("shafii")
+
+    travel_to Date.new(2026, 12, 4) do
+      hawl = Zakat::HawlTracker.new(profile)
+      continuity = hawl.continuity
+      assert continuity.broken?
+
+      current = hawl.effective(continuity)
+      assert_equal Date.new(2026, 6, 11), current.start_on
+      assert_equal continuity.completes_on, current.end_on
+      assert_equal (Date.new(2026, 12, 4) - Date.new(2026, 6, 11)).to_i, current.days_elapsed
+      assert_equal current.days_total, current.days_elapsed + current.days_left
+      assert_equal 289, hawl.days_elapsed, "the member's own Hawl is unchanged"
+
+      html = ApplicationController.renderer.render(partial: "zakat/shared/hawl_counter", locals: { hawl: hawl, continuity: continuity })
+      assert_includes html, I18n.t("zakat.shared.hawl_counter.day_of", day: current.days_elapsed + 1, total: current.days_total)
+      assert_includes html, Zakat::HijriDate.from_date(Date.new(2026, 6, 11)).to_s
+      assert_includes html, I18n.t("zakat.shared.hawl_counter.estimated"), "today's price stood in for the daily Nisab"
+    end
+  end
+
+  test "while wealth is still below Nisab no Hawl is counted, never day 0" do
+    account = cash_account(10_000)
+    balance(account, @start - 1, 10_000)
+    balance(account, Date.new(2026, 6, 1), 8_000)
+    profile = profile_for("shafii")
+
+    travel_to Date.new(2026, 12, 4) do
+      hawl = Zakat::HawlTracker.new(profile)
+      continuity = hawl.continuity
+      assert_not continuity.running?
+      assert_nil hawl.effective(continuity)
+
+      html = ApplicationController.renderer.render(partial: "zakat/shared/hawl_counter", locals: { hawl: hawl, continuity: continuity })
+      assert_includes html, I18n.t("zakat.shared.hawl_counter.paused")
+      assert_not_includes html, "Day 0"
+    end
+  end
+
   test "the Hawl page shows the break and the new start" do
     dipping_account
     profile = profile_for("palestine")

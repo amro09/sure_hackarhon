@@ -14,6 +14,7 @@
     <% end %>
   <% end %>
 </section>
+<%= render "zakat/shared/hawl_counter", hawl: dashboard.hawl, continuity: result.continuity %>
 <% if result.continuity&.broken? %>
   <%= render "zakat/shared/continuity", continuity: result.continuity, projected: result.projected_zakat_due, currency: result.currency %>
 <% end %>
@@ -66,7 +67,7 @@
     <p class="text-lg font-medium text-primary mt-2"><%= t("zakat.hawls.statuses.#{hawl.status}") %></p>
     <% if hawl.started? %>
       <p class="text-sm text-primary mt-1"><%= t("zakat.dashboard.overview.due_on", hijri: hawl.end_hijri.to_s) %></p>
-      <p class="text-xs text-secondary"><%= format_date(hawl.end_on, :long) %> · <%= t("zakat.hawls.show.days_left", count: hawl.days_left) %></p>
+      <p class="text-xs text-secondary"><%= format_date(hawl.end_on, :long) %></p>
     <% end %>
     <%= link_to t("zakat.dashboard.overview.open_hawl"), zakat_hawl_path, class: "text-xs text-link underline underline-offset-2 mt-2" %>
   <% end %>

@@ -6,15 +6,15 @@
   <%= render "zakat/shared/header", title: t(".title"), subtitle: t(".subtitle") %>
 
   <% if hawl.started? %>
+    <% continuity = hawl.continuity %>
+    <%= render "zakat/shared/hawl_counter", hawl: hawl, continuity: continuity %>
+
     <section class="grid grid-cols-1 @2xl:grid-cols-3 gap-3" aria-label="<%= t(".dates") %>">
       <%= render DS::Card.new do %>
         <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t(".status") %></p>
         <div class="flex items-center gap-3 mt-2">
           <%= render DS::ProgressRing.new(percent: (hawl.progress * 100).round, size: 48, stroke_width: 5, show_percent: false, label: t(".progress", percent: (hawl.progress * 100).round)) %>
-          <div>
-            <p class="text-lg font-medium text-primary"><%= t("zakat.hawls.statuses.#{hawl.status}") %></p>
-            <p class="text-xs text-secondary"><%= t(".days_left", count: hawl.days_left) %></p>
-          </div>
+          <p class="text-lg font-medium text-primary"><%= t("zakat.hawls.statuses.#{hawl.status}") %></p>
         </div>
       <% end %>
       <%= render DS::Card.new do %>
@@ -30,7 +30,6 @@
       <% end %>
     </section>
 
-    <% continuity = hawl.continuity %>
     <% if continuity %>
       <%= render "zakat/shared/continuity", continuity: continuity %>
       <% if !continuity.broken? && continuity.through > continuity.start_on %>

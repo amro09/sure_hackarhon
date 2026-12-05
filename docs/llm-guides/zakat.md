@@ -111,8 +111,10 @@ Rulebook and domain (`app/models/zakat/`, POROs unless noted):
   plus manual entries; maps account types and subtypes to categories.
 - `calculator.rb` — applies the rules line by line; returns `Result`.
 - `debt_deduction.rb`, `breakdown_line.rb` — debt rule and line value object.
-- `hawl_tracker.rb` — Hawl start/end, status, days left, balance series vs
-  Nisab, suggested start date (an estimate, applied only on click).
+- `hawl_tracker.rb` — Hawl start/end, status, days left and elapsed, balance
+  series vs Nisab, suggested start date (an estimate, applied only on click).
+  `effective(continuity)` counts from the continuity scan's new start after a
+  break, for the day counter (`zakat/shared/_hawl_counter`) only.
 - `reminders.rb` — due soon, Hawl complete, Nisab crossing, missing
   information, unpaid; one digest email per member per day at most.
 - `yearly_record.rb` — blockers and save of a frozen `Calculation`.
