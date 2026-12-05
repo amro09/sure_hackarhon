@@ -9,7 +9,7 @@ Date: 2026-12-05.
 | Real bank requests | **0** |
 | Sandbox requests | **0**: BLOCKED by BANK-01, no sandbox credential (see `ZAKAT_BANK_API_CAPABILITY_REPORT.md`) |
 | Mocked/VCR provider tests run in this round | 0. They are outside the Zakat suites and prove nothing about the live APIs |
-| Hybrid end-to-end runs (synthetic bank history plus real market data) | 20; see `ZAKAT_HISTORICAL_RECONSTRUCTION_REPORT.md` §3 |
+| Hybrid end-to-end assessments (synthetic bank history plus real market data) | 30 (2 price sets × 5 schools × 3 dates), 42 assertions, all passed; see `ZAKAT_HISTORICAL_RECONSTRUCTION_REPORT.md` |
 
 **Status: BLOCKED.** No claim is made about real or sandbox banking.
 

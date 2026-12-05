@@ -6,6 +6,9 @@ Commits:
 
 - 78e516e79: result contract, Hawl scan and historical prices.
 - 6526e0edb: result view, rate import and backfill, test clock.
+- 7fb5eed63 and c77f0c4bb: tests that kill the R-F08 and R-H03 mutants.
+- 843da40be: F-APP-13 (account currencies valued from stored rates).
+- The next commit: UI-01 label, backfill row count, verification reports.
 
 Local only; not pushed.
 
@@ -70,5 +73,10 @@ All six are in VRT and pass. They are killed in the repaired mutation run; see `
 | Rate import, backfill and daily job | DONE; provider backfill BLOCKED (no key) | `verification/ZAKAT_DATA_IMPORT_INSTRUCTIONS.md` |
 | Dar al-Ifta 7,000 JOD | Checked against real prices; primary source not fetched | `ZAKAT_REAL_DATA_EVIDENCE.md` §3 |
 | Bank API sandbox | BLOCKED (BANK-01) | `verification/ZAKAT_BANK_API_CAPABILITY_REPORT.md` |
+| F-APP-13: assessment converted account currencies with `Money#exchange_to` only, so stored rates were unused (found by the hybrid run) | VERIFIED | asset_collector.rb `convert` reads `Zakat::RateHistory` first; VRT "F-APP-13" fails before the fix, passes after; mutant R-F13 |
+| UI-01: Hawl page and dashboard said "Due now / The Hawl is complete" for an estimated continuity (found by the browser check) | VERIFIED | `HawlTracker#display_status`; VRT "F-APP-07 (UI)"; checked in the browser |
+| R-F08 and R-H03 survived the corrected app mutation run (tests too weak; the H-03 test was shadowed by a Mocha stub) | FIXED | Two new VRT tests; both mutants killed |
+| H-05: the shared importer carries rates forward with no age limit (found by the real backfill run) | BLOCKED (needs a schema decision) | `verification/ZAKAT_HISTORICAL_PRICE_VALIDATION.md` §4 |
+| Backfill printed "synced 2 rates" for 136 stored rows | FIXED | rate_backfill.rb counts stored rows |
 | Test clock time-bomb (found during this work) | FIXED | calculator_test and asset_collector_test froze at 2026-12-04; they failed on clean code after 2026-12-05 00:00 UTC |
 | C-06, C-07, C-10, C-26, crypto, Maliki surplus, pooled salary, scholar identity | REQUIRES_EXPERT_REVIEW (left unresolved, as instructed) | `verification/ZAKAT_REMAINING_BLOCKERS.md` |

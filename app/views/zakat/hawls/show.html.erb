@@ -12,7 +12,7 @@
         <div class="flex items-center gap-3 mt-2">
           <%= render DS::ProgressRing.new(percent: (hawl.progress * 100).round, size: 48, stroke_width: 5, show_percent: false, label: t(".progress", percent: (hawl.progress * 100).round)) %>
           <div>
-            <p class="text-lg font-medium text-primary"><%= t("zakat.hawls.statuses.#{hawl.status}") %></p>
+            <p class="text-lg font-medium text-primary"><%= t("zakat.hawls.statuses.#{hawl.display_status}") %></p>
             <p class="text-xs text-secondary"><%= t(".days_left", count: hawl.days_left) %></p>
           </div>
         </div>
@@ -33,7 +33,7 @@
     <% continuity = hawl.continuity %>
     <% if continuity %>
       <%= render "zakat/shared/continuity", continuity: continuity %>
-      <% if !continuity.broken? && continuity.through > continuity.start_on %>
+      <% if !continuity.broken? && !continuity.estimated && continuity.through > continuity.start_on %>
         <p class="text-xs text-secondary"><%= t("zakat.continuity.held", rule: zakat_rule_option_label("nisab_continuity", continuity.rule), through: format_date(continuity.through, :long)) %></p>
       <% end %>
     <% elsif (dipped = hawl.dipped_below_nisab_on) %>

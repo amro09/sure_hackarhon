@@ -14,7 +14,7 @@ namespace :zakat do
       end_date = args[:end_date] ? Date.iso8601(args[:end_date]) : Date.current
       result = Zakat::RateBackfill.new(start_date: start_date, end_date: end_date).call
       puts "pairs: #{result.pairs.map { |pair| "#{pair.from}/#{pair.to}" }.join(', ')}"
-      puts result.blocked ? "BLOCKED: #{result.blocked}" : "synced #{result.synced} rates"
+      puts result.blocked ? "BLOCKED: #{result.blocked}" : "#{result.synced} stored rows for these pairs and dates"
     end
   end
 end

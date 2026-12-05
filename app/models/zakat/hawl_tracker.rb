@@ -97,6 +97,15 @@ class Zakat::HawlTracker
     :due
   end
 
+  # The status to show: :due only when the Hawl's continuity could be
+  # checked; :due_unverified when the period has ended but part of the
+  # history is unknown, so the completion is an estimate (F-APP-07).
+  def display_status
+    return status unless status == :due
+
+    continuity&.estimated ? :due_unverified : :due
+  end
+
   def days_left
     return nil unless started?
 

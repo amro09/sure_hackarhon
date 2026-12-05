@@ -589,6 +589,7 @@ en:
         not_started: Not started
         in_progress: In progress
         due: Due now
+        due_unverified: Period ended; not verified
       chart:
         wealth: Zakatable money in your accounts
         nisab: Today's Nisab
@@ -599,7 +600,7 @@ en:
         status: Status
         progress: "%{percent}% of the Hawl has passed"
         days_left:
-          zero: The Hawl is complete
+          zero: The Hawl period has ended
           one: 1 day left
           other: "%{count} days left"
         started: Started

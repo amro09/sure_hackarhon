@@ -64,7 +64,7 @@
   <% hawl = dashboard.hawl %>
   <%= render DS::Card.new do %>
     <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t("zakat.dashboard.overview.hawl") %></p>
-    <p class="text-lg font-medium text-primary mt-2"><%= t("zakat.hawls.statuses.#{hawl.status}") %></p>
+    <p class="text-lg font-medium text-primary mt-2"><%= t("zakat.hawls.statuses.#{hawl.display_status}") %></p>
     <% if hawl.started? %>
       <p class="text-sm text-primary mt-1"><%= t("zakat.dashboard.overview.due_on", hijri: hawl.end_hijri.to_s) %></p>
       <p class="text-xs text-secondary"><%= format_date(hawl.end_on, :long) %> · <%= t("zakat.hawls.show.days_left", count: hawl.days_left) %></p>

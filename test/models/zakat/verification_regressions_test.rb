@@ -281,6 +281,19 @@ class Zakat::VerificationRegressionsTest < ActiveSupport::TestCase
     assert_equal BigDecimal("709"), item.value.round(2) # 1/3.6 is not exact; the error is ~1e-30
   end
 
+  test "F-APP-07 (UI): an ended Hawl with unknown history is shown as not verified, not as due" do
+    account([ [ START, 10_000 ] ]) # no balance before the start: the start is presumed
+    unknown = Zakat::HawlTracker.new(profile_for("hanafi"), today: ANNIVERSARY + 1)
+    assert_equal :due, unknown.status
+    assert_equal :due_unverified, unknown.display_status
+
+    Zakat::Profile.where(user: @user).destroy_all
+    @family.accounts.destroy_all
+    account(flat(10_000))
+    known = Zakat::HawlTracker.new(profile_for("hanafi"), today: ANNIVERSARY + 1)
+    assert_equal :due, known.display_status
+  end
+
   # --- H findings (historical data) ----------------------------------------------
 
   test "H-01: a manual price never applies before the day it was entered, nor long after" do

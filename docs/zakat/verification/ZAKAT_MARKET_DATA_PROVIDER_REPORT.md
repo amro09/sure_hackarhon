@@ -21,6 +21,7 @@ The raw files are **not** in the repository. They are in `Zakat_in_Sure/8_Real_M
 | 11 | metals.live `api.metals.live/v1/spot` | spot | no response | No | — |
 | 12 | Twelve Data (the app's default `ExchangeRate` provider) | XAU/XAG/FX | not called | No | **BLOCKED: no `TWELVE_DATA_API_KEY`.** A key needs an account, and possibly a paid plan for metals history. Not purchased |
 | 13 | Central Bank of Jordan (JOD peg) | USD/JOD | not fetched | — | The peg is visible in the Bank of Israel cross rate (§2) |
+| 14 | Frankfurter **v2** `api.frankfurter.dev/v2/rates?base=USD&quotes=XAU,XAG&from=2022-11-01&to=2026-12-05` (the app's own provider; fetched 2026-12-05 03:12 UTC) | XAU, XAG | **200**, JSON, keyless | Cross-check, and the provider for the real `zakat:rates:backfill` run in development | 1,495 daily values including weekends; 5 significant digits (USD→XAU). The value for day D tracks the **previous** trading day's COMEX close (§3) |
 
 ## 2. Coverage obtained for 2022-11-01..2026-12-05
 
@@ -47,7 +48,10 @@ There is no observation for 2026-12-05: it is a Saturday, and the data was fetch
 | XAG spot (Swissquote mid 46.315) vs COMEX close 46.50 | 1 | futures premium **0.399%** | — | — |
 | USD/JOD (BoI cross) | 1,004 | min 0.7082, max 0.7103, mean 0.7092 | — | consistent with the published peg of about 0.709 |
 
-The two sources disagree by up to 1% because their fixings are taken at different times of day (the Bank of Israel around noon Israel time; the ECB at 14:15 CET).
+| XAU: COMEX close vs Frankfurter v2 | 1,030 | median COMEX premium 0.60% | median abs. diff. 0.81% same day vs **0.59% previous trading day** | −10.94% (2026-01-30: 4,745.10 vs 5,327.93); 113 days above 2% |
+| XAG: COMEX close vs Frankfurter v2 | 1,029 | median premium 0.08% | 1.28% same day vs **0.69% previous day** | −32.0% (2026-01-30: 78.29 vs 115.16); 331 days above 2% |
+
+The FX sources disagree by up to 1% because their fixings are taken at different times of day (the Bank of Israel around noon Israel time; the ECB at 14:15 CET).
 
 **Data-handling defect found and fixed during the work (in my normaliser, not in the data).** The first normalisation applied a fixed EST offset to Yahoo's timestamps. That shifted every daylight-saving-time bar one day early: 2024-06-14 appeared as 06-13, and a Sunday bar appeared. The fix converts with the exchange's zone, America/New_York. Two shortened sessions, stamped 09:30 local, keep their own date. All spot values in this folder come from the corrected run.
 
@@ -61,5 +65,6 @@ The two sources disagree by up to 1% because their fixings are taken at differen
 
 ## 5. Blockers
 
-- **MD-01:** no licensed benchmark (LBMA) and no Twelve Data key. The metals series is a futures proxy.
+- **MD-01:** no licensed benchmark (LBMA) and no Twelve Data key. The metals series is a futures proxy. Frankfurter v2 serves metals keylessly, but with a one-day timing lag.
+- **H-05:** the app's importer carries the last provider value forward with no age limit (see `ZAKAT_HISTORICAL_PRICE_VALIDATION.md` §4).
 - **MD-02:** no Central Bank of Jordan fetch. The JOD peg is inferred from Bank of Israel cross rates, not from a CBJ publication.

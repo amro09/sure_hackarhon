@@ -30,12 +30,19 @@ class Zakat::RateBackfill
       return Result.new(pairs: pairs, synced: 0, blocked: :no_exchange_rate_provider_configured)
     end
 
-    synced = pairs.sum do |pair|
-      ExchangeRate.import_provider_rates(from: pair.from, to: pair.to, start_date: @start_date, end_date: @end_date).to_i
+    # The importer returns no count, so +synced+ is the number of stored rows
+    # for these pairs and dates afterwards (the importer also writes carried-
+    # forward rows for days the provider skips; see ZAKAT_REMAINING_BLOCKERS H-05).
+    pairs.each do |pair|
+      ExchangeRate.import_provider_rates(from: pair.from, to: pair.to, start_date: @start_date, end_date: @end_date)
     rescue StandardError => e
       Rails.error.report(e, context: { zakat_backfill: "#{pair.from}/#{pair.to}" })
-      0
     end
-    Result.new(pairs: pairs, synced: synced, blocked: nil)
+    Result.new(pairs: pairs, synced: stored_rows, blocked: nil)
   end
+
+  private
+    def stored_rows
+      pairs.sum { |pair| ExchangeRate.where(from_currency: pair.from, to_currency: pair.to, date: @start_date..@end_date).count }
+    end
 end
