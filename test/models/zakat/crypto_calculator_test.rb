@@ -223,6 +223,21 @@ class Zakat::CryptoCalculatorTest < ActiveSupport::TestCase
     assert_not_equal :due, continuous.status
   end
 
+  test "the Hawl scan counts crypto only where the calculation does" do
+    profile = profile_for(demo: false)
+    @family.accounts.create!(name: "Exchange", balance: 12_000, currency: "ILS", owner: @user, accountable: Crypto.new)
+    btc(profile, value: 4_000)
+
+    production = Zakat::HawlTracker.new(profile, today: @date)
+    assert_empty production.send(:money_accounts), "a Crypto account is for review, so it does not keep a Hawl alive"
+    assert_empty production.send(:manual_scan_items)
+
+    profile.update!(crypto_demo_mode: true)
+    demo = Zakat::HawlTracker.new(profile.reload, today: @date)
+    assert_empty demo.send(:money_accounts)
+    assert_equal [ "Bitcoin" ], demo.send(:manual_scan_items).map(&:name)
+  end
+
   test "an eligible holding priced in USD is converted with the dated rate, exactly" do
     profile = profile_for
     btc(profile, quantity: "0.1", unit_price: 30_000, price_currency: "USD")

@@ -236,9 +236,19 @@ class Zakat::HawlTracker
     # value from their acquisition date (from the start when unknown).
     def manual_scan_items
       @manual_scan_items ||= collector.items.select do |item|
+        next counted_crypto?(item) && !item.value.nil? if item.crypto?
+
         item.manual? && item.category.in?(MANUAL_SCAN_CATEGORIES) && !item.value.nil? &&
           item.treatment != "exclude" && item.usage != "personal_jewelry"
       end
+    end
+
+    # A crypto holding counts in the scan only where it counts in the
+    # calculation: an ELIGIBLE holding (CZ01/CZ02) in demo mode. Crypto
+    # accounts (asset unknown) and anything for review never keep a Hawl
+    # alive.
+    def counted_crypto?(item)
+      item.manual? && item.crypto.eligible? && profile.crypto_demo_mode
     end
 
     # Each day's Nisab from the stored XAU/XAG rate on or before it (carried
@@ -303,6 +313,7 @@ class Zakat::HawlTracker
     def money_accounts
       @money_accounts ||= collector.items.each_with_object({}) do |item, result|
         next unless item.automatic? && item.category.in?(MONEY_CATEGORIES)
+        next if item.crypto? # for review while crypto handling is on (Zakat::CryptoPolicy)
         next if item.share.to_d.zero? || item.treatment == "exclude" || item.value.nil?
 
         rate = rate_to_profile(item.original.currency.iso_code)
