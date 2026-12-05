@@ -268,6 +268,19 @@ class Zakat::VerificationRegressionsTest < ActiveSupport::TestCase
     assert_contract(result)
   end
 
+  test "F-APP-13: account currencies are valued from stored rates (through USD), like the Hawl scan" do
+    # Only USD/ILS and USD/JOD are stored (as an import of central-bank rates
+    # gives them); there is no provider. 3,600 ILS = 1,000 USD = 709 JOD.
+    store_daily_rates(from: "USD", to: "ILS", start_on: Date.new(2025, 6, 1), end_on: Date.new(2025, 6, 30), rate: "3.6")
+    store_daily_rates(from: "USD", to: "JOD", start_on: Date.new(2025, 6, 1), end_on: Date.new(2025, 6, 30), rate: "0.709")
+    profile = Zakat::Profile.create!(user: @user, family: @family, currency: "JOD", methodology: "hanafi", nisab_basis: "gold")
+    wallet = @family.accounts.create!(name: "Wallet", balance: 3_600, currency: "ILS", owner: @user, accountable: Depository.new(subtype: "checking"))
+    wallet.balances.create!(date: Date.new(2025, 6, 1), balance: 3_600, currency: "ILS", start_cash_balance: 3_600)
+
+    item = Zakat::AssetCollector.new(profile.reload, date: Date.new(2025, 6, 30)).items.find { |i| i.account_id == wallet.id }
+    assert_equal BigDecimal("709"), item.value.round(2) # 1/3.6 is not exact; the error is ~1e-30
+  end
+
   # --- H findings (historical data) ----------------------------------------------
 
   test "H-01: a manual price never applies before the day it was entered, nor long after" do

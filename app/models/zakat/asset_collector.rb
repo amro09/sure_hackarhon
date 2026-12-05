@@ -343,11 +343,24 @@ class Zakat::AssetCollector
       item.hawl_floor_source = :balances
     end
 
+    # Stored rates first, read the same way as the Hawl scan (Zakat::RateHistory:
+    # as of the date, direct, inverse or through USD), so imported rates value
+    # the assessment too; then the app's own lookup (exact pair, provider).
     def convert(money)
       return nil if money.nil?
+
+      stored = stored_rate(money.currency.iso_code)
+      return Money.new(money.amount.to_d * stored, currency).amount.to_d if stored
 
       money.exchange_to(currency, date: date).amount.to_d
     rescue Money::ConversionError
       nil
+    end
+
+    def stored_rate(from)
+      @stored_rates ||= {}
+      return @stored_rates[from] if @stored_rates.key?(from)
+
+      @stored_rates[from] = Zakat::RateHistory.new(from: from, to: currency, through: date).on(date)&.rate
     end
 end

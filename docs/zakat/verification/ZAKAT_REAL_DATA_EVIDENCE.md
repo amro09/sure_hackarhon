@@ -55,9 +55,10 @@ They report a Nisab of 85 g of 24k gold at 83 JOD/g = 7,055 JOD, announced as **
 
 | Quantity | Value |
 |---|---|
-| 24k gold on 2026-02-22/23, COMEX-derived, in JOD | 115.82 JOD/g → 85 g = **9,845 JOD** |
-| Average of COMEX-derived JOD/g, 2025-03-01..2026-02-10 | 84.85 JOD/g (2.2% above 83) → 85 g = 7,212 JOD |
-| 83 JOD/g is the market price on | about 2025-09 (the COMEX-derived series crosses 83 JOD/g in that period) |
+| 24k gold on 2026-02-20 (last trading day before the 2026-02-22 announcement), COMEX-derived, in JOD | 115.82 JOD/g → 85 g = **9,845 JOD** |
+| Same on 2026-02-23 (next trading day) | 119.11 JOD/g → 85 g = 10,124.70 JOD |
+| Average of COMEX-derived JOD/g, 2025-03-01..2026-02-10 (228 days) | 84.85 JOD/g (2.2% above 83) → 85 g = 7,212 JOD |
+| When the series first reaches 83 JOD/g | 2025-09-05 (83.28). Monthly means: 2025-08 77.97, 2025-09 84.53, 2025-10 93.12 |
 
 **Finding:** the 7,000 JOD figure matches a gold price from several months **before** the announcement, or roughly the year's average. It is about 29% below the spot Nisab on the announcement date.
 
