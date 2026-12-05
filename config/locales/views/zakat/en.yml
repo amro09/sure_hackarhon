@@ -849,9 +849,14 @@ en:
         reminder_days_before: Days before the due date
         reminder_days_before_help: From 0 to 60. 0 turns off the advance reminder and the calendar alarm.
         errors_title: Please check these settings
+        basics_heading: Basics
+        today_prices: Today's prices
+        enter_price: enter your own price
+        advanced_heading: Advanced settings
+        advanced_help: Custom rules, methodology notes, your own metal prices, questions for your scholar and reminders.
+        notes_heading: Methodology notes
         choose: Choose…
         same_as_base: Same as the base school
-        methodology_heading: Methodology
         methodology: School of jurisprudence
         methodology_help: >-
           Each school's position on each disputed question comes from the
@@ -871,7 +876,6 @@ en:
           choose, the estimate lists it as missing information.
         user_choice_held_by: "Methodologies with a position: %{holders}"
         not_chosen: Not chosen yet
-        nisab_heading: Nisab and currency
         nisab_basis: Nisab basis
         nisab_basis_help: The Nisab is the minimum wealth on which Zakat is due.
         nisab_basis_option:
@@ -889,7 +893,6 @@ en:
         manual_gold: Your gold price per gram (%{currency})
         manual_silver: Your silver price per gram (%{currency})
         manual_prices_on: Date of your prices
-        hawl_heading: Hawl (Zakat year)
         hawl_start_on: Hawl start date
         hawl_start_on_help: >-
           The day your wealth first reached Nisab. Your Zakat falls due one

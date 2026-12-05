@@ -145,6 +145,26 @@ module ZakatHelper
     rulebook.rule?(rule) ? rulebook.references_for_rule(rule) : rulebook.references_for_constant(rule)
   end
 
+  # Settings fields that live in the "Advanced settings" section.
+  ZAKAT_ADVANCED_SETTINGS = %i[
+    custom_base_methodology rule_overrides manual_gold_price_per_gram manual_silver_price_per_gram manual_prices_on
+    scholar_choices reminder_days_before notify_due notify_missing_info notify_nisab_changes notify_unpaid
+  ].freeze
+
+  # The advanced section opens by itself when the member needs it: a custom
+  # methodology, an error on one of its fields, or a metal with no price.
+  def zakat_advanced_settings_open?(profile, prices)
+    profile.custom? ||
+      ZAKAT_ADVANCED_SETTINGS.any? { |attribute| profile.errors.include?(attribute) } ||
+      prices&.missing_metals&.any? || false
+  end
+
+  # The presets that hold a position on a rule, for the settings form's
+  # "rules left to you" section to hide it under them.
+  def zakat_presets_positioned(rulebook, rule_key)
+    rulebook.presets.select { |preset| rulebook.positioned?(rule_key, preset) }
+  end
+
   def zakat_money(amount, currency = zakat_profile.currency)
     amount.nil? ? t("zakat.shared.unknown") : format_money(Money.new(amount, currency))
   end

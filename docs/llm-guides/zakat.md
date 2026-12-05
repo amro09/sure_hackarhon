@@ -151,7 +151,12 @@ Views and UI:
   (desktop-only rail entry, preview-gated); `app/views/plans/_zakat_card.html.erb`
   (mobile entry on the Plan hub).
 - Charts reuse the existing `multi-series-chart` Stimulus controller; field
-  toggling in the manual entry form reuses `frequency-fields`. No new JS.
+  toggling in the manual entry form reuses `frequency-fields`. The settings
+  form has one small controller, `zakat-settings`: it shows only the rules
+  the selected methodology leaves to the member (a hidden rule's field is
+  disabled, so it never submits a blank) and opens "Advanced settings" for
+  Custom or from a missing price's link. The server renders the same state,
+  so the form works without JS.
 - Strings: `config/locales/views/zakat/en.yml`, model errors in
   `config/locales/models/zakat/en.yml`, mailer in
   `config/locales/mailers/zakat_mailer/en.yml`.
