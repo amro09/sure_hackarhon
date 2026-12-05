@@ -509,6 +509,8 @@ Rails.application.routes.draw do
     resources :assets, only: :index
     resources :account_settings, only: %i[edit update], param: :account_id
     resources :manual_assets, only: %i[new create edit update destroy]
+    resources :crypto_holdings, only: %i[new create edit update destroy]
+    resource :crypto_mode, only: :update
     resource :calculator, only: :show
     resource :hawl, only: :show
     resource :calendar_feed, only: %i[create destroy]

@@ -148,6 +148,66 @@ en:
         price: "%{name}: today's price is missing; enter your own price per gram in Settings."
         inclusion_choice: "%{name}: rental and investment property is not covered by the rulebook; choose Include or Exclude with your scholar."
     assets:
+      digital:
+        title: Digital assets
+        add: Add holding
+        empty: No digital assets. Crypto accounts in Sure and holdings you add appear here, once each.
+        policy_note: >-
+          Estimates follow one draft policy, %{policy}, based on the National
+          Zakat Foundation guidance (CR02). It is not approved and it is not a
+          ruling on whether any asset may be held or traded.
+        no_keys: Sure never asks for private keys, seed phrases or passwords.
+        production_note: >-
+          Digital assets never produce a final Zakat amount here: each one is
+          listed for review, and your total is not final while one is open.
+        demo_warning: >-
+          Contemporary estimate (NZF draft, not approved) is on. Crypto figures
+          are a conditional estimate under a draft policy; not a ruling on
+          permissibility. They combine NZF's classification with your own
+          Nisab basis, Hawl and debt rules; NZF itself uses 612.36 g of silver
+          for mixed wealth, so this combination is not NZF's method.
+        demo_on: Turn on contemporary estimate (NZF draft, not approved)
+        demo_off: Turn off contemporary estimate
+        known_subtotal: "Known subtotal: %{amount}"
+        conditional_estimate: "Conditional estimate: %{amount} (not final)"
+        state: State
+        price: "%{quantity} × %{price} %{currency} on %{date} (%{source})"
+        no_source: no source given
+        account_settings: Settings
+        states:
+          eligible: Conditional estimate
+          not_due: Not counted
+          needs_data: Needs data
+          requires_review: Requires review
+        reasons:
+          policy_currency_like: Currency-like coin under the draft policy (CR02).
+          policy_not_approved: The draft policy is not approved; no final amount.
+          account_asset_unknown: Sure does not know which coin this account holds. Add its coins as holdings and exclude the account in its settings.
+          not_on_allowlist: Not on the policy's list of currency-like coins.
+          class_resale_token: Token for resale; needs an approved trade-goods rule (CZ03).
+          class_stablecoin: Stablecoin; backing and redemption are not checked, and no 1:1 peg is assumed (CZ04).
+          class_utility: Utility token; not exempt automatically (CZ05).
+          class_security: Security or asset-backed token; needs its rights reviewed (CZ06).
+          class_nft: NFT; no general rule (CZ07).
+          class_unknown: Unknown asset class (CZ13).
+          holding_staked: Staked; principal and rewards need separating (CZ08).
+          holding_lent: Lent or in a yield product (CZ11).
+          holding_collateral: Pledged as collateral (CZ11).
+          holding_derivative: A derivative is not spot ownership (CZ12).
+          holding_other: Unsupported holding type (CZ13).
+          access_locked: Locked; not exempt automatically (CZ10).
+          access_lost: Lost or stolen; not exempt automatically (CZ10).
+          access_frozen: Frozen or exchange insolvent; not exempt automatically (CZ10).
+          access_unknown: Access not confirmed.
+          quantity_missing: Quantity missing.
+          quantity_zero: Nothing held (sold or zero).
+          share_unconfirmed: Your ownership is not confirmed.
+          hawl_unknown: Acquisition date unknown, so the Hawl is unknown.
+          acquired_after_date: Acquired after the valuation date.
+          price_missing: No price for the valuation date.
+          price_after_date: The price is dated after the valuation date; a later price is never used.
+          price_stale: The price is more than 7 days older than the valuation date.
+          no_rate: No exchange rate for the price currency on that date.
       index:
         title: Assets
         subtitle: Your share of every account you can see, and the wealth you add by hand.
@@ -908,3 +968,71 @@ en:
         not_decided: Not decided yet
         cancel: Cancel
         save: Save settings
+    crypto_holdings:
+      new:
+        title: Add a digital asset holding
+      edit:
+        title: Edit digital asset holding
+      create:
+        created: "%{name} was added."
+      update:
+        updated: "%{name} was updated."
+      destroy:
+        destroyed: "%{name} was removed."
+      form:
+        no_keys: Sure never asks for private keys, seed phrases, passwords or withdrawal access. Enter amounts by hand.
+        name: Name
+        asset: Asset
+        asset_help: Only Bitcoin and Litecoin are classified (by asset id) under the draft policy. Anything else needs review.
+        other_asset: Other
+        other_asset_id: Other asset id
+        other_asset_id_help: For "Other", a stable id such as the provider's asset id, not a ticker.
+        asset_class: Asset class
+        holding_ref: Wallet or exchange
+        holding_ref_help: Where it is held, so the same coin in two places is counted once in each and never twice.
+        quantity: Quantity
+        holding_type: Holding type
+        purpose: Purpose
+        ownership_percent: Your ownership (%)
+        ownership_percent_help: Leave empty until you confirm it; 100 only if it is all yours.
+        access_status: Access
+        acquired_on: Acquired on
+        acquired_on_help: Used for the Hawl under your settings. Without it the holding needs data.
+        unit_price: Unit price
+        price_currency: Price currency
+        priced_on: Price date
+        priced_on_help: The price must be of the valuation date or up to 7 days before it; a later or older price is not used.
+        price_source: Price source
+        price_source_help: Where the price comes from (for example an exchange page on that date). Entered by hand; not verified.
+        cancel: Cancel
+        save: Save
+      asset_classes:
+        currency_like: Currency-like coin
+        resale_token: Token bought to resell
+        stablecoin: Stablecoin
+        utility: Utility token
+        security: Security or asset-backed token
+        nft: NFT
+        unknown: Not sure
+      holding_types:
+        spot: Spot (held directly)
+        staked: Staked
+        lent: Lent or in a yield product
+        collateral: Pledged as collateral
+        derivative: Futures, margin or other derivative
+        other: Other
+      purposes:
+        savings: Savings
+        resale: To resell
+        personal_use: Personal use
+        unknown: Not sure
+      access_statuses:
+        accessible: Accessible
+        locked: Locked
+        lost: Lost keys or stolen
+        frozen: Frozen or exchange insolvent
+        unknown: Not sure
+    crypto_modes:
+      update:
+        demo_on: Contemporary estimate (NZF draft, not approved) is on.
+        demo_off: Contemporary estimate is off; digital assets are for review.

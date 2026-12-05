@@ -1,0 +1,55 @@
+<%# locals: (holding:, url:, method:) %>
+<% listed = Zakat::CryptoPolicy.allowlist %>
+<% other = holding.asset_id.present? && !listed.key?(holding.asset_id) %>
+
+<%= styled_form_with model: holding, url: url, method: method, scope: :zakat_manual_asset, class: "space-y-4" do |f| %>
+  <% if holding.errors.any? %>
+    <%= render DS::Alert.new(variant: :error, message: holding.errors.full_messages.to_sentence) %>
+  <% end %>
+
+  <%= render DS::Alert.new(variant: :info, message: t("zakat.crypto_holdings.form.no_keys")) %>
+
+  <%= f.text_field :name, label: t("zakat.crypto_holdings.form.name"), required: true, maxlength: 255 %>
+
+  <%= f.select :asset_id,
+        listed.map { |id, asset| [ asset["name"], id ] } + [ [ t("zakat.crypto_holdings.form.other_asset"), "other" ] ],
+        { label: t("zakat.crypto_holdings.form.asset"), selected: other ? "other" : holding.asset_id,
+          help_text: t("zakat.crypto_holdings.form.asset_help") } %>
+  <%= f.text_field :other_asset_id, value: other ? holding.asset_id : nil, label: t("zakat.crypto_holdings.form.other_asset_id"),
+        maxlength: 100, help_text: t("zakat.crypto_holdings.form.other_asset_id_help") %>
+
+  <%= f.select :asset_class, Zakat::CryptoPolicy::ASSET_CLASSES.map { |value| [ t("zakat.crypto_holdings.asset_classes.#{value}"), value ] },
+        { label: t("zakat.crypto_holdings.form.asset_class") } %>
+
+  <%= f.text_field :holding_ref, label: t("zakat.crypto_holdings.form.holding_ref"), required: true, maxlength: 100,
+        help_text: t("zakat.crypto_holdings.form.holding_ref_help") %>
+
+  <%= f.number_field :quantity, min: 0, step: "any", required: true, label: t("zakat.crypto_holdings.form.quantity") %>
+
+  <%= f.select :holding_type, Zakat::CryptoPolicy::HOLDING_TYPES.map { |value| [ t("zakat.crypto_holdings.holding_types.#{value}"), value ] },
+        { label: t("zakat.crypto_holdings.form.holding_type") } %>
+
+  <%= f.select :purpose, Zakat::CryptoPolicy::PURPOSES.map { |value| [ t("zakat.crypto_holdings.purposes.#{value}"), value ] },
+        { label: t("zakat.crypto_holdings.form.purpose") } %>
+
+  <%= f.number_field :ownership_percent, min: 0.01, max: 100, step: "0.01", label: t("zakat.crypto_holdings.form.ownership_percent"),
+        help_text: t("zakat.crypto_holdings.form.ownership_percent_help") %>
+
+  <%= f.select :access_status, Zakat::CryptoPolicy::ACCESS_STATUSES.map { |value| [ t("zakat.crypto_holdings.access_statuses.#{value}"), value ] },
+        { label: t("zakat.crypto_holdings.form.access_status") } %>
+
+  <%= f.date_field :acquired_on, label: t("zakat.crypto_holdings.form.acquired_on"), help_text: t("zakat.crypto_holdings.form.acquired_on_help") %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <%= f.number_field :unit_price, min: 0, step: "any", label: t("zakat.crypto_holdings.form.unit_price") %>
+    <%= f.text_field :price_currency, maxlength: 3, label: t("zakat.crypto_holdings.form.price_currency") %>
+  </div>
+  <%= f.date_field :priced_on, label: t("zakat.crypto_holdings.form.priced_on"), help_text: t("zakat.crypto_holdings.form.priced_on_help") %>
+  <%= f.text_field :price_source, maxlength: 255, label: t("zakat.crypto_holdings.form.price_source"),
+        help_text: t("zakat.crypto_holdings.form.price_source_help") %>
+
+  <div class="flex justify-end gap-2">
+    <%= render DS::Button.new(text: t("zakat.crypto_holdings.form.cancel"), variant: :secondary, data: { action: "DS--dialog#close" }) %>
+    <%= render DS::Button.new(text: t("zakat.crypto_holdings.form.save"), type: :submit) %>
+  </div>
+<% end %>

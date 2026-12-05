@@ -30,6 +30,9 @@ class Zakat::ManualAsset < ApplicationRecord
 
   belongs_to :profile, class_name: "Zakat::Profile"
 
+  # Form-only: an asset id typed when "Other" is chosen in the crypto form.
+  attr_accessor :other_asset_id
+
   validates :name, presence: true, length: { maximum: 255 }
   validates :kind, inclusion: { in: ALL_KINDS }
   validates :currency, presence: true
@@ -80,6 +83,18 @@ class Zakat::ManualAsset < ApplicationRecord
 
   def crypto?
     kind == CRYPTO_KIND
+  end
+
+  # The form asks for ownership as a percentage; it is stored as a share
+  # (0..1). Left blank, the share stays unconfirmed (NEEDS_DATA).
+  def ownership_percent
+    owned_share && (owned_share * 100).to_s("F").sub(/\.0\z/, "")
+  end
+
+  def ownership_percent=(value)
+    self.owned_share = value.blank? ? nil : BigDecimal(value.to_s) / 100
+  rescue ArgumentError
+    self.owned_share = -1 # rejected by the owned_share validation
   end
 
   def crypto_classification(date:)

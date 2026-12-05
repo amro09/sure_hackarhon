@@ -35,6 +35,10 @@
 
   <%= render "zakat/assets/manual_section", items: manual, title: t(".manual_assets"), add_kind: "cash", add_label: t(".add_asset") %>
 
+  <% if @crypto_enabled %>
+    <%= render "zakat/assets/digital_assets", lines: @crypto_lines, result: @crypto_result, profile: zakat_profile %>
+  <% end %>
+
   <%= render "zakat/assets/debts", deduction: @deduction, items: @collector.items.select(&:liability?), rule: @debt_rule %>
 
   <%= render "zakat/shared/disclaimer" %>
