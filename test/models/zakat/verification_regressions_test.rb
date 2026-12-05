@@ -200,6 +200,33 @@ class Zakat::VerificationRegressionsTest < ActiveSupport::TestCase
     assert_equal BigDecimal(150), result.zakat_due
   end
 
+  test "F-APP-08: the whole cash balance counts toward Nisab, not only its separate-Hawl floor" do
+    # Money moves from one account to another on 1 Aug: the total stays 10,000
+    # all year, but each account's lowest balance (4,000 + 1,000) is below Nisab.
+    account([ [ START - 1, 9_000 ], [ Date.new(2025, 8, 1), 4_000 ] ], name: "Checking")
+    account([ [ START - 1, 1_000 ], [ Date.new(2025, 8, 1), 6_000 ] ], name: "Savings")
+    result = assess(profile_for("hanbali"))
+
+    # 10,000 >= 8,500 toward Nisab; the matured 5,000 is charged: 125.
+    assert result.above_nisab
+    assert_equal :due, result.status
+    assert_equal BigDecimal(125), result.zakat_due
+  end
+
+  test "H-03: past days with no stored price are unknown, even when the provider would answer" do
+    ExchangeRate.where(from_currency: "XAU", date: ...Date.new(2025, 6, 1)).delete_all
+    account(flat(10_000))
+    profile = profile_for("hanafi")
+    provider = ->(from:, to:, date:, **) { from == "XAU" ? OpenStruct.new(rate: 100 * Zakat::TROY_OUNCE_GRAMS, date: date) : nil }
+
+    ExchangeRate.stub(:find_or_fetch_rate, provider) do
+      result = assess(profile)
+      # Jan-May has no stored gold price: the Hawl is an estimate, not due.
+      assert_equal :insufficient_history, result.status
+      assert_nil result.zakat_due
+    end
+  end
+
   test "F-APP-09: the lowest balance is the upper end; FIFO gives the lower end" do
     account([ [ START - 1, 10_000 ], [ Date.new(2025, 4, 1), 15_000 ], [ Date.new(2025, 7, 1), 9_000 ] ])
     %w[maliki shafii hanbali].each do |school|
